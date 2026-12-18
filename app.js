@@ -3,6 +3,7 @@ let tableData = JSON.parse(JSON.stringify(TABLE_DATA));
 let headers = [...TABLE_HEADERS];
 let searchResults = null;
 let activeColorSearch = null;
+let selectedColorFilters = [];
 let sourceRowLabels = [];
 let zoomLevels = { table1: 1, table2: 1, table3: 1, table4: 1, table5: 1, table6: 1 };
 
@@ -16,21 +17,10 @@ document.addEventListener('DOMContentLoaded', async () => {
     setupZoom();
     const searchInput = document.getElementById('searchInput');
     document.querySelectorAll('.color-palette [data-map-type]').forEach((button) => {
-        button.addEventListener('click', () => handlePaletteColorClick(button));
+        button.addEventListener('click', () => togglePaletteColor(button));
     });
-    searchInput.addEventListener('input', () => {
-        if (activeColorSearch && searchInput.value !== activeColorSearch.searchValue) {
-            activeColorSearch = null;
-            searchInput.style.color = '';
-            searchInput.style.caretColor = '';
-            searchInput.title = '';
-            document.querySelectorAll('.color-palette .palette-item').forEach(item => {
-                item.classList.remove('selected');
-                item.setAttribute('aria-pressed', 'false');
-            });
-        }
-    });
-    document.getElementById('searchInput').addEventListener('keydown', (e) => {
+    document.getElementById('clearColorSelection').addEventListener('click', clearPaletteSelection);
+    searchInput.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') performSearch();
     });
     // Wire controls before awaiting the optional external row-label source.
@@ -262,35 +252,113 @@ function addColumn() {
 }
 
 // ============ SEARCH LOGIC ============
-function handlePaletteColorClick(button) {
-    const shape = button.dataset.mapType;
-    const colorName = button.dataset.mapColor;
-    const hexColor = button.dataset.color;
-    const numbers = getColorDrivingNumbers(shape, colorName);
-    const shapeLabel = shape === 'diamond' ? 'Diamond' : (shape === 'star' ? 'Star' : 'Vertical');
-    const label = colorName + ' ' + shapeLabel;
-    const searchValue = numbers.length ? numbers.join(',') : ('No numbers mapped: ' + label);
+function togglePaletteColor(button) {
+    const selection = {
+        shape: button.dataset.mapType,
+        colorName: button.dataset.mapColor,
+        hexColor: button.dataset.color,
+        symbol: button.dataset.symbol,
+        label: button.dataset.mapColor + ' ' +
+            (button.dataset.mapType === 'diamond' ? 'Diamond' :
+             button.dataset.mapType === 'star' ? 'Star' : 'Vertical')
+    };
+    const existingIndex = selectedColorFilters.findIndex(item =>
+        item.shape === selection.shape && item.colorName === selection.colorName
+    );
+    if (existingIndex >= 0) selectedColorFilters.splice(existingIndex, 1);
+    else selectedColorFilters.push(selection);
 
-    const searchInput = document.getElementById('searchInput');
-    activeColorSearch = { shape, colorName, hexColor, label, numbers, searchValue };
-    searchInput.value = searchValue;
-    searchInput.style.color = hexColor;
-    searchInput.style.caretColor = hexColor;
-    searchInput.title = label + ': ' + numbers.length + ' matching numbers from 000 to 999';
-
-    document.querySelectorAll('.color-palette .palette-item').forEach(item => {
-        const selected = item === button;
+    activeColorSearch = null;
+    document.getElementById('table2Section').style.display = 'none';
+    document.querySelectorAll('.color-palette [data-map-type]').forEach(item => {
+        const selected = selectedColorFilters.some(value =>
+            value.shape === item.dataset.mapType && value.colorName === item.dataset.mapColor
+        );
         item.classList.toggle('selected', selected);
         item.setAttribute('aria-pressed', selected ? 'true' : 'false');
     });
-
-    searchInput.focus();
-    performColorPaletteSearch(activeColorSearch);
+    renderColorSelectionBar();
 }
 
-function performColorPaletteSearch(selection) {
-    activeColorSearch = selection;
+function renderColorSelectionBar() {
+    const display = document.getElementById('colorSearchTokens');
+    const input = document.getElementById('searchInput');
+    const clearButton = document.getElementById('clearColorSelection');
+    display.replaceChildren();
+
+    if (selectedColorFilters.length === 0) {
+        display.hidden = true;
+        input.hidden = false;
+        clearButton.hidden = true;
+        return;
+    }
+
+    input.hidden = true;
+    display.hidden = false;
+    clearButton.hidden = false;
+
+    selectedColorFilters.forEach((selection, index) => {
+        const token = document.createElement('span');
+        token.className = 'color-search-token';
+
+        const symbol = document.createElement('span');
+        symbol.className = 'color-search-token-symbol';
+        symbol.textContent = selection.symbol;
+        symbol.style.color = selection.hexColor;
+        symbol.setAttribute('aria-hidden', 'true');
+
+        const label = document.createElement('span');
+        label.textContent = selection.label;
+
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'remove-color-token';
+        remove.textContent = '×';
+        remove.setAttribute('aria-label', 'Remove ' + selection.label);
+        remove.addEventListener('click', () => {
+            selectedColorFilters.splice(index, 1);
+            activeColorSearch = null;
+            document.getElementById('table2Section').style.display = 'none';
+            document.querySelectorAll('.color-palette [data-map-type]').forEach(item => {
+                const selected = selectedColorFilters.some(value =>
+                    value.shape === item.dataset.mapType && value.colorName === item.dataset.mapColor
+                );
+                item.classList.toggle('selected', selected);
+                item.setAttribute('aria-pressed', selected ? 'true' : 'false');
+            });
+            renderColorSelectionBar();
+        });
+
+        token.append(symbol, label, remove);
+        display.appendChild(token);
+    });
+}
+
+function clearPaletteSelection() {
+    selectedColorFilters = [];
+    activeColorSearch = null;
+    document.getElementById('table2Section').style.display = 'none';
+    document.querySelectorAll('.color-palette [data-map-type]').forEach(item => {
+        item.classList.remove('selected');
+        item.setAttribute('aria-pressed', 'false');
+    });
+    renderColorSelectionBar();
+    const heading = document.querySelector('#table2Section h2');
+    if (heading) heading.textContent = 'Table-2: Search Bar Results';
+}
+
+function performColorPaletteSearch() {
+    if (selectedColorFilters.length === 0) return;
+    const numbers = getColorDrivingMatches(selectedColorFilters);
+    const labels = selectedColorFilters.map(item => item.label);
+    activeColorSearch = {
+        selections: selectedColorFilters.map(item => ({...item})),
+        numbers,
+        label: labels.join(' + '),
+        hexColor: selectedColorFilters[0].hexColor
+    };
     searchResults = null;
+
     document.getElementById('table2Section').style.display = 'block';
     document.getElementById('table3Section').style.display = 'none';
     document.getElementById('table4Section').style.display = 'none';
@@ -298,7 +366,7 @@ function performColorPaletteSearch(selection) {
     document.getElementById('table6Section').style.display = 'none';
 
     const heading = document.querySelector('#table2Section h2');
-    if (heading) heading.textContent = 'Color Search Results: ' + selection.label;
+    if (heading) heading.textContent = 'Color Search Results: ' + activeColorSearch.label;
     renderTable2();
 }
 
@@ -313,18 +381,14 @@ function getReadableTextColor(hexColor) {
 }
 
 function performSearch() {
-    // Keep the color lookup active while the Search Bar still contains its mapped list.
-    const searchInput = document.getElementById('searchInput');
-    const input = searchInput.value.trim().replace(/\s+/g, '');
-    if (activeColorSearch && input === activeColorSearch.searchValue.trim().replace(/\s+/g, '')) {
-        performColorPaletteSearch(activeColorSearch);
+    if (selectedColorFilters.length > 0) {
+        performColorPaletteSearch();
         return;
     }
 
     activeColorSearch = null;
-    searchInput.style.color = '';
-    searchInput.style.caretColor = '';
-    searchInput.title = '';
+    const searchInput = document.getElementById('searchInput');
+    const input = searchInput.value.trim().replace(/\s+/g, '');
     const heading = document.querySelector('#table2Section h2');
     if (heading) heading.textContent = 'Table-2: Search Bar Results';
     if (!input) return;
