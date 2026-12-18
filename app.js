@@ -226,6 +226,7 @@ function editCell(ri, ci, td) {
         tableData[ri][ci] = val;
         td.textContent = val;
         renderColorMapTable();
+        if (activeColorSearch) renderTable2();
     };
 
     input.onkeydown = (e) => {
@@ -244,8 +245,8 @@ function addColumn() {
     tableData.forEach(row => row.push('000'));
     renderTable1();
     renderColorMapTable();
+    if (searchResults || activeColorSearch) renderTable2();
     if (searchResults) {
-        renderTable2();
         renderTable3();
         renderTable4();
     }
