@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Excel Square Finder</title>
-    <link rel="stylesheet" href="style.css">
+    <link rel="stylesheet" href="style.css?v=color-search-2">
 </head>
 <body>
     <div class="container">
@@ -21,26 +21,26 @@
                 All=three-digit numbers: overlapping vertical 3-row windows; 2 matched types = yellow, 3 = red | Ctrl+Scroll to zoom</small>
             </div>
             
-<div class="color-palette" aria-label="Choose a color">
-  <button type="button" class="palette-item" data-symbol="◆" data-color="#FFFF00" aria-label="Yellow diamond"><i class="diamond" style="--swatch:#FFFF00"></i> Yellow</button>
-  <button type="button" class="palette-item" data-symbol="◆" data-color="#00FF00" aria-label="Green diamond"><i class="diamond" style="--swatch:#00FF00"></i> Green</button>
-  <button type="button" class="palette-item" data-symbol="◆" data-color="#FF0000" aria-label="Red diamond"><i class="diamond" style="--swatch:#FF0000"></i> Red</button>
-  <button type="button" class="palette-item" data-symbol="◆" data-color="#0080FF" aria-label="Blue diamond"><i class="diamond" style="--swatch:#0080FF"></i> Blue</button>
-  <button type="button" class="palette-item" data-symbol="◆" data-color="#FF00FF" aria-label="Pink diamond"><i class="diamond" style="--swatch:#FF00FF"></i> Pink</button>
-  <button type="button" class="palette-item" data-symbol="◆" data-color="#8A2BE2" aria-label="Royal purple diamond"><i class="diamond" style="--swatch:#8A2BE2"></i> Purple</button>
-  <button type="button" class="palette-item" data-symbol="◆" data-color="#A0522D" aria-label="Brown diamond"><i class="diamond" style="--swatch:#A0522D"></i> Brown</button>
-  <button type="button" class="palette-item" data-symbol="◆" data-color="#2EE7EF" aria-label="Cyan turquoise diamond"><i class="diamond" style="--swatch:#2EE7EF"></i> Cyan</button>
-  <button type="button" class="palette-item" data-symbol="★" data-color="#0080FF" aria-label="Blue star"><span class="palette-symbol">★</span> Blue star</button>
-  <button type="button" class="palette-item" data-symbol="★" data-color="#FF0000" aria-label="Red star"><span class="palette-symbol">★</span> Red star</button>
-  <button type="button" class="palette-item" data-symbol="☆" data-color="#FFFFFF" aria-label="White star"><span class="palette-symbol">☆</span> White star</button>
-  <button type="button" class="palette-item" data-symbol="┃" data-color="#FFFF00" aria-label="Yellow vertical stick"><i class="vertical-stick" style="--swatch:#FFFF00"></i> Yellow stick</button>
-  <button type="button" class="palette-item" data-symbol="┃" data-color="#00FF00" aria-label="Green vertical stick"><i class="vertical-stick" style="--swatch:#00FF00"></i> Green stick</button>
-  <button type="button" class="palette-item" data-symbol="┃" data-color="#FF0000" aria-label="Red vertical stick"><i class="vertical-stick" style="--swatch:#FF0000"></i> Red stick</button>
-  <button type="button" class="palette-item" data-symbol="┃" data-color="#0080FF" aria-label="Blue vertical stick"><i class="vertical-stick" style="--swatch:#0080FF"></i> Blue stick</button>
-  <button type="button" class="palette-item" data-symbol="┃" data-color="#FF00FF" aria-label="Pink vertical stick"><i class="vertical-stick" style="--swatch:#FF00FF"></i> Pink stick</button>
-  <button type="button" class="palette-item" data-symbol="┃" data-color="#8A2BE2" aria-label="Royal purple vertical stick"><i class="vertical-stick" style="--swatch:#8A2BE2"></i> Purple stick</button>
-  <button type="button" class="palette-item" data-symbol="┃" data-color="#A0522D" aria-label="Brown vertical stick"><i class="vertical-stick" style="--swatch:#A0522D"></i> Brown stick</button>
-  <button type="button" class="palette-item" data-symbol="┃" data-color="#2EE7EF" aria-label="Cyan turquoise vertical stick"><i class="vertical-stick" style="--swatch:#2EE7EF"></i> Cyan stick</button>
+<div class="color-palette" aria-label="Search by color">
+  <button type="button" class="palette-item" data-map-type="diamond" data-map-color="Yellow" data-color="#FFFF00" aria-label="Yellow Diamond"><i class="diamond" style="--swatch:#FFFF00"></i> Yellow Diamond</button>
+  <button type="button" class="palette-item" data-map-type="diamond" data-map-color="Green" data-color="#00FF00" aria-label="Green Diamond"><i class="diamond" style="--swatch:#00FF00"></i> Green Diamond</button>
+  <button type="button" class="palette-item" data-map-type="diamond" data-map-color="Red" data-color="#FF0000" aria-label="Red Diamond"><i class="diamond" style="--swatch:#FF0000"></i> Red Diamond</button>
+  <button type="button" class="palette-item" data-map-type="diamond" data-map-color="Blue" data-color="#0080FF" aria-label="Blue Diamond"><i class="diamond" style="--swatch:#0080FF"></i> Blue Diamond</button>
+  <button type="button" class="palette-item" data-map-type="diamond" data-map-color="Pink" data-color="#FF00FF" aria-label="Pink Diamond"><i class="diamond" style="--swatch:#FF00FF"></i> Pink Diamond</button>
+  <button type="button" class="palette-item" data-map-type="diamond" data-map-color="Royal Purple" data-color="#8A2BE2" aria-label="Royal Purple Diamond"><i class="diamond" style="--swatch:#8A2BE2"></i> Purple Diamond</button>
+  <button type="button" class="palette-item" data-map-type="diamond" data-map-color="Brown" data-color="#A0522D" aria-label="Brown Diamond"><i class="diamond" style="--swatch:#A0522D"></i> Brown Diamond</button>
+  <button type="button" class="palette-item" data-map-type="diamond" data-map-color="Cyan/Turquoise" data-color="#2EE7EF" aria-label="Cyan Turquoise Diamond"><i class="diamond" style="--swatch:#2EE7EF"></i> Cyan Diamond</button>
+  <button type="button" class="palette-item" data-map-type="star" data-map-color="Blue" data-color="#0080FF" aria-label="Blue Star"><span class="palette-symbol" style="color:#0080FF">★</span> Blue Star</button>
+  <button type="button" class="palette-item" data-map-type="star" data-map-color="Red" data-color="#FF0000" aria-label="Red Star"><span class="palette-symbol" style="color:#FF0000">★</span> Red Star</button>
+  <button type="button" class="palette-item" data-map-type="star" data-map-color="White" data-color="#FFFFFF" aria-label="White Star"><span class="palette-symbol" style="color:#FFFFFF;text-shadow:0 0 2px #777">★</span> White Star</button>
+  <button type="button" class="palette-item" data-map-type="vertical" data-map-color="Yellow" data-color="#FFFF00" aria-label="Yellow Vertical Stick"><i class="vertical-stick" style="--swatch:#FFFF00"></i> Yellow Stick</button>
+  <button type="button" class="palette-item" data-map-type="vertical" data-map-color="Green" data-color="#00FF00" aria-label="Green Vertical Stick"><i class="vertical-stick" style="--swatch:#00FF00"></i> Green Stick</button>
+  <button type="button" class="palette-item" data-map-type="vertical" data-map-color="Red" data-color="#FF0000" aria-label="Red Vertical Stick"><i class="vertical-stick" style="--swatch:#FF0000"></i> Red Stick</button>
+  <button type="button" class="palette-item" data-map-type="vertical" data-map-color="Blue" data-color="#0080FF" aria-label="Blue Vertical Stick"><i class="vertical-stick" style="--swatch:#0080FF"></i> Blue Stick</button>
+  <button type="button" class="palette-item" data-map-type="vertical" data-map-color="Pink" data-color="#FF00FF" aria-label="Pink Vertical Stick"><i class="vertical-stick" style="--swatch:#FF00FF"></i> Pink Stick</button>
+  <button type="button" class="palette-item" data-map-type="vertical" data-map-color="Royal Purple" data-color="#8A2BE2" aria-label="Royal Purple Vertical Stick"><i class="vertical-stick" style="--swatch:#8A2BE2"></i> Purple Stick</button>
+  <button type="button" class="palette-item" data-map-type="vertical" data-map-color="Brown" data-color="#A0522D" aria-label="Brown Vertical Stick"><i class="vertical-stick" style="--swatch:#A0522D"></i> Brown Stick</button>
+  <button type="button" class="palette-item" data-map-type="vertical" data-map-color="Cyan/Turquoise" data-color="#2EE7EF" aria-label="Cyan Turquoise Vertical Stick"><i class="vertical-stick" style="--swatch:#2EE7EF"></i> Cyan Stick</button>
 </div>
         </div>
 
@@ -147,6 +147,7 @@
     </div>
 
     <script src="data.js"></script>
-    <script src="app.js"></script>
+    <script src="color-map.js?v=1"></script>
+    <script src="app.js?v=color-search-2"></script>
 </body>
 </html>
