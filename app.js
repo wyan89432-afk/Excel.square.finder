@@ -14,7 +14,6 @@ document.addEventListener('DOMContentLoaded', async () => {
     renderTable1();
     renderColorMapTable();
     setupZoom();
-    await loadSourceRowLabels();
     const searchInput = document.getElementById('searchInput');
     document.querySelectorAll('.color-palette [data-map-type]').forEach((button) => {
         button.addEventListener('click', () => handlePaletteColorClick(button));
@@ -34,6 +33,8 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('searchInput').addEventListener('keydown', (e) => {
         if (e.key === 'Enter') performSearch();
     });
+    // Wire controls before awaiting the optional external row-label source.
+    await loadSourceRowLabels();
 });
 
 // ============ LIVE ROW LABEL SOURCE ============
@@ -94,8 +95,8 @@ async function loadSourceRowLabels() {
         });
 
         renderTable1();
+        if (searchResults || activeColorSearch) renderTable2();
         if (searchResults) {
-            renderTable2();
             renderTable3();
             renderTable4();
         }
