@@ -1,30 +1,65 @@
-// Derived from the user's color driving.xlsx: complete mapping for 000-999.
-// Each number points to a 5-hex-digit pattern: 2 diamond bits, 1 star bit, 2 vertical bits.
-const COLOR_DRIVING_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_";
-const COLOR_DRIVING_PATTERNS = "00000803004120022200142000C20010200802000040021182121840C1880C190121A0211C04018021142110440B048050500B06011040121240B02806030060200C1180501000300012000220004200082002020040200011020210404108081101012020140010040300809020020100A0400404000200";
-const COLOR_DRIVING_INDEX = "ABCDEFGDCHBBIJKLMNOPCICQRSTUVODJQDWXYZUNEKRWEabYTMFLSXaFaXSLGMTYbaGWRKDNUZYXWDQJCOVUTSRQCIHPONMLKJIHBBIJKLMNOPBAcdefgGhiIccIjklmnoJdIdjpqbrVKejjekqsZtLfkpkflbZuMglqqlgmrtNGmbsbmGnVOhnrZZrnhoPioVtutVoiCICQRSTUVOIccIjklmnoCcAcdefgGhQIccIjklmnRjdIdjpqbrSkejjekqsZTlfkpkflbZUmglqqlgmrVnGmbsbmGnOohnrZZrnhDJQDWXYZUNJdIdjpqbrVQIccIjklmnDdcAcdefgGWjIccIjklmXpjdIdjpqbYqkejjekqsZblfkpkflbUrmglqqlgmNVnGmbsbmGEKRWEabYTMKejjekqsZtRjdIdjpqbrWjIccIjklmEedcAcdefgakjIccIjklbqpjdIdjpqYsqkejjekqTZblfkpkflMtrmglqqlgFLSXaFaXSLLfkpkflbZuSkejjekqsZXpjdIdjpqbakjIccIjklFfedcAcdevalkjIccIjkXbqpjdIdjpSZsqkejjekLuZblvkpkvGMTYbaGWRKMglqqlgmrtTlfkpkflbZYqkejjekqsbqpjdIdjpqalkjIccIjkGgfedcAcdeWmlkjIccIjRrbqpjdIdjKtZsqkejjeDNUZYXWDQJNGmbsbmGnVUmglqqlgmrZblfkpkflbYsqkejjekqXbqpjdIdjpWmlkjIccIjDGgfedcAcdQnmlkjIccIJVrbqpjdIdCOVUTSRQCIOhnrZZrnhoVnGmbsbmGnUrmglqqlgmTZblfkpkflSZsqkejjekRrbqpjdIdjQnmlkjIccIChGgfedcAcIonmlkjIccHPONMLKJIHPioVtutVoiOohnrZZrnhNVnGmbsbmGMtrmglqqlgLuZblvkpkvKtZsqkejjeJVrbqpjdIdIonmlkjIccHihGgvedcA";
+// Exact 000-999 color map from the user's color driving.xlsx,
+// worksheet "All 000-999 Color Read": 48 unique patterns + 1000 six-bit indexes.
+const COLOR_DRIVING_DATA_BASE64 = "MAAAAIADAEECACICABQCAAwCABACAIACAAAEACEBghIBhAwBiAwBkBIBoCEBwEABgCEBQhEARAsASAUAUAsAYBEAQBIBJAsAKAYAMAYAIAwBGAUAEAADAAECAAICAAQCAAgCACACAEACAAEBAgIBBAQBCAgBEBABICABQAEABAMACAkAIAIAEAoAQAQAQAACAEAgDERhDMIRBEiiLEzjPAIiQJE0UZUzJNBgXVhGNYQSWYS2YRNTLNKlFdolLQYzYZtmWJEyNFSGXdYAJYJTUZMUQQJyPE7DLEqCHEGAJMrCNM4TAFznfaARigjHISNZmieadEg3puq2Voo3jh6pslm7fGRKfuWWuQxYqmoJmmvbGObGbqZxVk54rlm2niH6iGjVum2FigIiQJE0UZWDcBwykqV5ogIHcJ33gUYIIRyHjGRpntHYId2Yqtsqkd44eqTKZlP5kSn5lVtGmWCpqiVortVpmBu7mcbpoOG5Ztl6hkMCDdaFZVSTdEg3puq2VhDCcchIluY5dBzAdd4HGtaIcBwykqV5pWOHdGOqbphKeuPokSqbbeVHpuRXbtRqgqWqlqDZVKdhbuxmGoQSWYS2YROjeOPokSqbtdHYId2YqttqjQjHISNZmoTXcQDXeR+okSPCcchIlpuajh3SjamKsSrpjaNHqlO2lR+Zkl/JtKsJlqpagsUiXVqhXdKyfGRKfuWWuRLpjaNHqmx2pWOHdGOqbho5IhyHjGRZfF7HAVznvVpJjgjHISN5bWo6dkg3plLGqqQ3jh65uNlWvmRKvgYzYZtmWJHCgKWqlqC5tlP5kSn5lVuGqaQ3jh6pspuajh3SjamqleSIcBwykgb4eR0HcJ1nmSU5IhyHjNG6qenYId2otBmrkt44ekNDZdhlDVDSGObGbqZxVpQJlqpaguaabeVHpuRXbhirkt44eqR6bWo6dkg3ppZZkiPCccg4GODndRzAddBpluSIcBySVOumpmOHdIJTUZMUQQLihOeaZesZotVpmBu7mcZJrSZYqmoJmlO2lR+Zkl8pZaxKeuPokdG6qenYId0InWZJjgjHIUJogJ/XcQCHoKdZkiPCccfjNMyiJMjxiGjVum2Fig4anmuWrWfYVKdhbuxmGky7mmCpqiW4uNlWvmRKvkqbsSrpjaOXVOumpmOHdAh6miU5Ihx3iKEBvl7HAQ==";
+function decodeColorDrivingBase64(input) {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/";
+  let output = "";
+  let buffer = 0;
+  let bitCount = 0;
+  for (const char of input) {
+    if (char === "=") break;
+    const value = alphabet.indexOf(char);
+    if (value < 0) continue;
+    buffer = (buffer << 6) | value;
+    bitCount += 6;
+    if (bitCount >= 8) {
+      bitCount -= 8;
+      output += String.fromCharCode((buffer >> bitCount) & 255);
+      buffer &= (1 << bitCount) - 1;
+    }
+  }
+  return output;
+}
+const COLOR_DRIVING_RAW = decodeColorDrivingBase64(COLOR_DRIVING_DATA_BASE64);
+const COLOR_DRIVING_PATTERN_COUNT = COLOR_DRIVING_RAW.charCodeAt(0);
+const COLOR_DRIVING_INDEX_OFFSET = 1 + COLOR_DRIVING_PATTERN_COUNT * 3;
 const COLOR_DRIVING_ORDERS = {
   diamond: ["Yellow", "Green", "Red", "Blue", "Pink", "Royal Purple", "Brown", "Cyan/Turquoise"],
   star: ["Blue", "Red", "White"],
   vertical: ["Yellow", "Green", "Red", "Blue", "Pink", "Royal Purple", "Brown", "Cyan/Turquoise"]
 };
 
-function getColorDrivingNumbers(shape, colorName) {
-  const order = COLOR_DRIVING_ORDERS[shape];
-  if (!order) return [];
-  const colorIndex = order.indexOf(colorName);
-  if (colorIndex < 0) return [];
-  const bit = 1 << colorIndex;
-  const offset = shape === "diamond" ? 0 : (shape === "star" ? 2 : 3);
-  const width = shape === "star" ? 1 : 2;
-  const matches = [];
+function getColorDrivingPattern(number) {
+  const bitPosition = number * 6;
+  const bytePosition = COLOR_DRIVING_INDEX_OFFSET + (bitPosition >> 3);
+  const shift = bitPosition & 7;
+  const lowByte = COLOR_DRIVING_RAW.charCodeAt(bytePosition);
+  const highByte = bytePosition + 1 < COLOR_DRIVING_RAW.length
+    ? COLOR_DRIVING_RAW.charCodeAt(bytePosition + 1) : 0;
+  const index = ((lowByte | (highByte << 8)) >> shift) & 0x3F;
+  const patternOffset = 1 + index * 3;
+  return {
+    diamond: COLOR_DRIVING_RAW.charCodeAt(patternOffset),
+    star: COLOR_DRIVING_RAW.charCodeAt(patternOffset + 1),
+    vertical: COLOR_DRIVING_RAW.charCodeAt(patternOffset + 2)
+  };
+}
 
+function getColorDrivingMatches(selections) {
+  if (!Array.isArray(selections) || selections.length === 0) return [];
+  const requirements = selections.map(selection => {
+    const order = COLOR_DRIVING_ORDERS[selection.shape];
+    const colorIndex = order ? order.indexOf(selection.colorName) : -1;
+    return colorIndex < 0 ? null : { shape: selection.shape, bit: 1 << colorIndex };
+  });
+  if (requirements.some(item => item === null)) return [];
+
+  const matches = [];
   for (let number = 0; number <= 999; number++) {
-    const patternId = COLOR_DRIVING_ALPHABET.indexOf(COLOR_DRIVING_INDEX[number]);
-    if (patternId < 0) continue;
-    const record = COLOR_DRIVING_PATTERNS.slice(patternId * 5, patternId * 5 + 5);
-    const mask = parseInt(record.slice(offset, offset + width), 16);
-    if ((mask & bit) !== 0) matches.push(String(number).padStart(3, "0"));
+    const pattern = getColorDrivingPattern(number);
+    if (requirements.every(req => (pattern[req.shape] & req.bit) !== 0)) {
+      matches.push(String(number).padStart(3, "0"));
+    }
   }
   return matches;
 }
