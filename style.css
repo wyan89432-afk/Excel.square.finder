@@ -372,3 +372,41 @@ td.highlight-red {
     color: #fff;
     cursor: pointer;
 }
+
+/* Hideable summary of matching values and their column-header colors. */
+.color-summary-toggle {
+    margin: 8px 0;
+    padding: 8px 13px;
+    border: 1px solid #00d4ff;
+    border-radius: 5px;
+    background: #0f3460;
+    color: #fff;
+    font-weight: 600;
+    cursor: pointer;
+}
+.color-summary-toggle[hidden],
+.color-summary-wrapper[hidden] { display: none !important; }
+.color-summary-wrapper {
+    max-height: 360px;
+    overflow: auto;
+    margin: 8px 0 12px;
+    border: 1px solid #52627a;
+    border-radius: 6px;
+}
+.color-summary-table { width: 100%; border-collapse: collapse; white-space: nowrap; }
+.color-summary-table th {
+    position: sticky;
+    top: 0;
+    background: #375a7f;
+    color: #fff;
+    z-index: 2;
+}
+.color-summary-table td { background: #fff; color: #000; }
+.color-summary-swatch {
+    display: inline-block;
+    width: 28px;
+    height: 14px;
+    vertical-align: middle;
+    border: 1px solid #222;
+    border-radius: 3px;
+}
