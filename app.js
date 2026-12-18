@@ -85,7 +85,8 @@ async function loadSourceRowLabels() {
         });
 
         renderTable1();
-        if (searchResults || activeColorSearch) renderTable2();
+        renderColorMapTable();
+        if (searchResults) renderTable2();
         if (searchResults) {
             renderTable3();
             renderTable4();
@@ -187,6 +188,8 @@ function renderTable1() {
 function renderColorMapTable() {
     const wrapper = document.getElementById('colorMapWrapper');
     if (!wrapper) return;
+
+    const matchingNumbers = activeColorSearch ? new Set(activeColorSearch.numbers) : null;
     const table = document.createElement('table');
     const thead = document.createElement('thead');
     const hr = document.createElement('tr');
@@ -194,14 +197,46 @@ function renderColorMapTable() {
     corner.textContent = '0'; corner.className = 'row-number'; hr.appendChild(corner);
     headers.forEach(h => { const th=document.createElement('th'); th.textContent=h; hr.appendChild(th); });
     thead.appendChild(hr); table.appendChild(thead);
-    const tbody=document.createElement('tbody');
+
+    const tbody = document.createElement('tbody');
+    let foundCellCount = 0;
     tableData.forEach((row,ri)=>{
       const tr=document.createElement('tr');
-      const n=document.createElement('td'); n.className='row-number'; n.textContent=getRowLabel(ri); tr.appendChild(n);
-      row.forEach(v=>{ const td=document.createElement('td'); td.textContent=v; tr.appendChild(td); });
+      const n=document.createElement('td');
+      n.className='row-number';
+      n.textContent=getRowLabel(ri);
+      tr.appendChild(n);
+
+      row.forEach(v=>{
+        const td=document.createElement('td');
+        td.textContent=v;
+        if (activeColorSearch) {
+          const value = String(v).trim();
+          const normalizedValue = /^\\d{1,3}$/.test(value) ? value.padStart(3, '0') : value;
+          if (matchingNumbers.has(normalizedValue)) {
+            td.style.backgroundColor = activeColorSearch.hexColor;
+            td.style.color = getReadableTextColor(activeColorSearch.hexColor);
+            td.style.fontWeight = 'bold';
+            td.style.border = '2px solid ' + activeColorSearch.hexColor;
+            td.title = normalizedValue + ' — ' + activeColorSearch.label;
+            foundCellCount++;
+          }
+        }
+        tr.appendChild(td);
+      });
       tbody.appendChild(tr);
     });
-    table.appendChild(tbody); wrapper.replaceChildren(table);
+    table.appendChild(tbody);
+
+    if (activeColorSearch) {
+      const info = document.createElement('div');
+      info.className = 'color-search-info';
+      info.textContent = activeColorSearch.label + ' | Matching numbers: ' +
+        activeColorSearch.numbers.length + ' | Found in Color map table: ' + foundCellCount + ' cells';
+      wrapper.replaceChildren(info, table);
+    } else {
+      wrapper.replaceChildren(table);
+    }
 }
 
 function editCell(ri, ci, td) {
@@ -226,7 +261,6 @@ function editCell(ri, ci, td) {
         tableData[ri][ci] = val;
         td.textContent = val;
         renderColorMapTable();
-        if (activeColorSearch) renderTable2();
     };
 
     input.onkeydown = (e) => {
@@ -245,7 +279,7 @@ function addColumn() {
     tableData.forEach(row => row.push('000'));
     renderTable1();
     renderColorMapTable();
-    if (searchResults || activeColorSearch) renderTable2();
+    if (searchResults) renderTable2();
     if (searchResults) {
         renderTable3();
         renderTable4();
@@ -271,6 +305,7 @@ function togglePaletteColor(button) {
 
     activeColorSearch = null;
     document.getElementById('table2Section').style.display = 'none';
+    renderColorMapTable();
     document.querySelectorAll('.color-palette [data-map-type]').forEach(item => {
         const selected = selectedColorFilters.some(value =>
             value.shape === item.dataset.mapType && value.colorName === item.dataset.mapColor
@@ -320,6 +355,7 @@ function renderColorSelectionBar() {
             selectedColorFilters.splice(index, 1);
             activeColorSearch = null;
             document.getElementById('table2Section').style.display = 'none';
+            renderColorMapTable();
             document.querySelectorAll('.color-palette [data-map-type]').forEach(item => {
                 const selected = selectedColorFilters.some(value =>
                     value.shape === item.dataset.mapType && value.colorName === item.dataset.mapColor
@@ -339,6 +375,7 @@ function clearPaletteSelection() {
     selectedColorFilters = [];
     activeColorSearch = null;
     document.getElementById('table2Section').style.display = 'none';
+    renderColorMapTable();
     document.querySelectorAll('.color-palette [data-map-type]').forEach(item => {
         item.classList.remove('selected');
         item.setAttribute('aria-pressed', 'false');
@@ -367,8 +404,10 @@ function performColorPaletteSearch() {
     document.getElementById('table6Section').style.display = 'none';
 
     const heading = document.querySelector('#table2Section h2');
-    if (heading) heading.textContent = 'Color Search Results: ' + activeColorSearch.label;
-    renderTable2();
+    if (heading) heading.textContent = 'Table-2: Search Bar Results';
+    document.getElementById('colorMapSection').style.display = 'block';
+    document.getElementById('table2Section').style.display = 'none';
+    renderColorMapTable();
 }
 
 function getReadableTextColor(hexColor) {
