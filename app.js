@@ -20,6 +20,7 @@ document.addEventListener('DOMContentLoaded', async () => {
         button.addEventListener('click', () => togglePaletteColor(button));
     });
     document.getElementById('clearColorSelection').addEventListener('click', clearPaletteSelection);
+    document.getElementById('colorSummaryToggle').addEventListener('click', toggleColorSummary);
     searchInput.addEventListener('keydown', (e) => {
         if (e.key === 'Enter') performSearch();
     });
@@ -190,6 +191,7 @@ function renderColorMapTable() {
     if (!wrapper) return;
 
     const matchingNumbers = activeColorSearch ? new Set(activeColorSearch.numbers) : null;
+    if (activeColorSearch) activeColorSearch.foundCells = [];
     const table = document.createElement('table');
     const thead = document.createElement('thead');
     const hr = document.createElement('tr');
@@ -207,7 +209,7 @@ function renderColorMapTable() {
       n.textContent=getRowLabel(ri);
       tr.appendChild(n);
 
-      row.forEach(v=>{
+      row.forEach((v,ci)=>{
         const td=document.createElement('td');
         td.textContent=v;
         if (activeColorSearch) {
@@ -219,6 +221,12 @@ function renderColorMapTable() {
             td.style.fontWeight = 'bold';
             td.style.border = '2px solid ' + activeColorSearch.hexColor;
             td.title = normalizedValue + ' — ' + activeColorSearch.label;
+            activeColorSearch.foundCells.push({
+              number: normalizedValue,
+              row: getRowLabel(ri),
+              column: String(headers[ci] ?? ''),
+              headerColor: '#375a7f'
+            });
             foundCellCount++;
           }
         }
@@ -228,6 +236,7 @@ function renderColorMapTable() {
     });
     table.appendChild(tbody);
 
+    renderColorSummary();
     if (activeColorSearch) {
       const info = document.createElement('div');
       info.className = 'color-search-info';
@@ -300,8 +309,10 @@ function togglePaletteColor(button) {
     const existingIndex = selectedColorFilters.findIndex(item =>
         item.shape === selection.shape && item.colorName === selection.colorName
     );
-    if (existingIndex >= 0) selectedColorFilters.splice(existingIndex, 1);
-    else selectedColorFilters.push(selection);
+    // Palette taps only add a selection once. Remove it with the × on its token.
+    // This prevents a repeated tap from silently dropping a required color.
+    if (existingIndex >= 0) return;
+    selectedColorFilters.push(selection);
 
     activeColorSearch = null;
     document.getElementById('table2Section').style.display = 'none';
@@ -392,12 +403,12 @@ function performColorPaletteSearch() {
     activeColorSearch = {
         selections: selectedColorFilters.map(item => ({...item})),
         numbers,
+        foundCells: [],
         label: labels.join(' + '),
         hexColor: selectedColorFilters[0].hexColor
     };
     searchResults = null;
 
-    document.getElementById('table2Section').style.display = 'block';
     document.getElementById('table3Section').style.display = 'none';
     document.getElementById('table4Section').style.display = 'none';
     document.getElementById('table5Section').style.display = 'none';
@@ -406,8 +417,63 @@ function performColorPaletteSearch() {
     const heading = document.querySelector('#table2Section h2');
     if (heading) heading.textContent = 'Table-2: Search Bar Results';
     document.getElementById('colorMapSection').style.display = 'block';
-    document.getElementById('table2Section').style.display = 'none';
     renderColorMapTable();
+}
+
+function renderColorSummary() {
+    const wrapper = document.getElementById('colorSummaryWrapper');
+    const toggle = document.getElementById('colorSummaryToggle');
+    if (!wrapper || !toggle) return;
+
+    if (!activeColorSearch) {
+        wrapper.hidden = true;
+        toggle.hidden = true;
+        toggle.textContent = 'Summary ကို ပြရန်';
+        wrapper.replaceChildren();
+        return;
+    }
+
+    toggle.hidden = false;
+    const matches = activeColorSearch.foundCells || [];
+    const summary = document.createElement('table');
+    summary.className = 'color-summary-table';
+    const thead = document.createElement('thead');
+    const heading = document.createElement('tr');
+    ['နံပါတ်', 'Row', 'Column ခေါင်းစဉ်', 'ခေါင်းစဉ်အရောင်'].forEach(label => {
+        const th = document.createElement('th');
+        th.textContent = label;
+        heading.appendChild(th);
+    });
+    thead.appendChild(heading);
+    summary.appendChild(thead);
+
+    const tbody = document.createElement('tbody');
+    matches.forEach(item => {
+        const tr = document.createElement('tr');
+        [item.number, item.row, item.column].forEach(value => {
+            const td = document.createElement('td');
+            td.textContent = value;
+            tr.appendChild(td);
+        });
+        const colorCell = document.createElement('td');
+        const swatch = document.createElement('span');
+        swatch.className = 'color-summary-swatch';
+        swatch.style.backgroundColor = item.headerColor;
+        colorCell.append(swatch, document.createTextNode(' ' + item.headerColor));
+        tr.appendChild(colorCell);
+        tbody.appendChild(tr);
+    });
+    summary.appendChild(tbody);
+    wrapper.replaceChildren(summary);
+    toggle.textContent = wrapper.hidden ? 'Summary ကို ပြရန်' : 'Summary ကို ဖျောက်ရန်';
+}
+
+function toggleColorSummary() {
+    const wrapper = document.getElementById('colorSummaryWrapper');
+    const toggle = document.getElementById('colorSummaryToggle');
+    if (!wrapper || !toggle || !activeColorSearch) return;
+    wrapper.hidden = !wrapper.hidden;
+    toggle.textContent = wrapper.hidden ? 'Summary ကို ပြရန်' : 'Summary ကို ဖျောက်ရန်';
 }
 
 function getReadableTextColor(hexColor) {
