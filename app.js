@@ -2,6 +2,7 @@
 let tableData = JSON.parse(JSON.stringify(TABLE_DATA));
 let headers = [...TABLE_HEADERS];
 let searchResults = null;
+let activeColorSearch = null;
 let sourceRowLabels = [];
 let zoomLevels = { table1: 1, table2: 1, table3: 1, table4: 1, table5: 1, table6: 1 };
 
@@ -15,19 +16,20 @@ document.addEventListener('DOMContentLoaded', async () => {
     setupZoom();
     await loadSourceRowLabels();
     const searchInput = document.getElementById('searchInput');
-    document.querySelectorAll('.color-palette [data-color]').forEach((button) => {
-        button.addEventListener('click', () => {
-            const color = button.dataset.color;
-            const symbol = button.dataset.symbol;
-            searchInput.value = symbol;
-            searchInput.style.color = color;
-            searchInput.style.caretColor = color;
+    document.querySelectorAll('.color-palette [data-map-type]').forEach((button) => {
+        button.addEventListener('click', () => handlePaletteColorClick(button));
+    });
+    searchInput.addEventListener('input', () => {
+        if (activeColorSearch && searchInput.value !== activeColorSearch.searchValue) {
+            activeColorSearch = null;
+            searchInput.style.color = '';
+            searchInput.style.caretColor = '';
+            searchInput.title = '';
             document.querySelectorAll('.color-palette .palette-item').forEach(item => {
-                item.classList.toggle('selected', item === button);
-                item.setAttribute('aria-pressed', item === button ? 'true' : 'false');
+                item.classList.remove('selected');
+                item.setAttribute('aria-pressed', 'false');
             });
-            searchInput.focus();
-        });
+        }
     });
     document.getElementById('searchInput').addEventListener('keydown', (e) => {
         if (e.key === 'Enter') performSearch();
@@ -259,12 +261,71 @@ function addColumn() {
 }
 
 // ============ SEARCH LOGIC ============
+function handlePaletteColorClick(button) {
+    const shape = button.dataset.mapType;
+    const colorName = button.dataset.mapColor;
+    const hexColor = button.dataset.color;
+    const numbers = getColorDrivingNumbers(shape, colorName);
+    const shapeLabel = shape === 'diamond' ? 'Diamond' : (shape === 'star' ? 'Star' : 'Vertical');
+    const label = colorName + ' ' + shapeLabel;
+    const searchValue = numbers.length ? numbers.join(',') : ('No numbers mapped: ' + label);
+
+    const searchInput = document.getElementById('searchInput');
+    activeColorSearch = { shape, colorName, hexColor, label, numbers, searchValue };
+    searchInput.value = searchValue;
+    searchInput.style.color = hexColor;
+    searchInput.style.caretColor = hexColor;
+    searchInput.title = label + ': ' + numbers.length + ' matching numbers from 000 to 999';
+
+    document.querySelectorAll('.color-palette .palette-item').forEach(item => {
+        const selected = item === button;
+        item.classList.toggle('selected', selected);
+        item.setAttribute('aria-pressed', selected ? 'true' : 'false');
+    });
+
+    searchInput.focus();
+    performColorPaletteSearch(activeColorSearch);
+}
+
+function performColorPaletteSearch(selection) {
+    activeColorSearch = selection;
+    searchResults = null;
+    document.getElementById('table2Section').style.display = 'block';
+    document.getElementById('table3Section').style.display = 'none';
+    document.getElementById('table4Section').style.display = 'none';
+    document.getElementById('table5Section').style.display = 'none';
+    document.getElementById('table6Section').style.display = 'none';
+
+    const heading = document.querySelector('#table2Section h2');
+    if (heading) heading.textContent = 'Color Search Results: ' + selection.label;
+    renderTable2();
+}
+
+function getReadableTextColor(hexColor) {
+    const value = String(hexColor || '').replace('#', '');
+    if (!/^[0-9a-fA-F]{6}$/.test(value)) return '#000';
+    const red = parseInt(value.slice(0, 2), 16);
+    const green = parseInt(value.slice(2, 4), 16);
+    const blue = parseInt(value.slice(4, 6), 16);
+    const brightness = (red * 299 + green * 587 + blue * 114) / 1000;
+    return brightness < 145 ? '#fff' : '#000';
+}
+
 function performSearch() {
-    // Normalize whitespace so inputs like "top 134,334,789",
-    // "top134, 334,789", "All = 123,456", and "1p = 246" work.
-    const input = document.getElementById('searchInput').value
-        .trim()
-        .replace(/\s+/g, '');
+    // Keep the color lookup active while the Search Bar still contains its mapped list.
+    const searchInput = document.getElementById('searchInput');
+    const input = searchInput.value.trim().replace(/\s+/g, '');
+    if (activeColorSearch && input === activeColorSearch.searchValue.trim().replace(/\s+/g, '')) {
+        performColorPaletteSearch(activeColorSearch);
+        return;
+    }
+
+    activeColorSearch = null;
+    searchInput.style.color = '';
+    searchInput.style.caretColor = '';
+    searchInput.title = '';
+    const heading = document.querySelector('#table2Section h2');
+    if (heading) heading.textContent = 'Table-2: Search Bar Results';
     if (!input) return;
 
     // Check if it's an All Table search (All=123,456,...)
@@ -400,7 +461,23 @@ function renderTable2() {
     const table = document.createElement('table');
     table.id = 'table2';
 
-    const highlightMap = buildHighlightMap();
+    const highlightMap = activeColorSearch ? {} : buildHighlightMap();
+    const matchingNumbers = activeColorSearch ? new Set(activeColorSearch.numbers) : null;
+
+    if (activeColorSearch) {
+        let foundCellCount = 0;
+        tableData.forEach(row => row.forEach(cell => {
+            const value = String(cell).trim();
+            if (/^\\d{1,3}$/.test(value) && matchingNumbers.has(value.padStart(3, '0'))) {
+                foundCellCount++;
+            }
+        }));
+        const info = document.createElement('div');
+        info.className = 'color-search-info';
+        info.textContent = activeColorSearch.label + ' | Matching numbers: ' +
+            activeColorSearch.numbers.length + ' | Found in Fixed Table: ' + foundCellCount + ' cells';
+        inner.appendChild(info);
+    }
 
     const thead = document.createElement('thead');
     const headerRow = document.createElement('tr');
@@ -429,26 +506,37 @@ function renderTable2() {
             const td = document.createElement('td');
             td.textContent = cell;
             const key = `${ri}-${ci}`;
-            const colorsAtCell = highlightMap[key];
-            if (colorsAtCell && colorsAtCell.length) {
-                // One cell can belong to more than one 3-row match.
-                // Use a striped background so every matched color remains visible.
-                if (colorsAtCell.length === 1) {
-                    td.className = `highlight-${colorsAtCell[0]}`;
-                } else {
-                    const colorMap = {
-                        yellow: '#fbbf24',
-                        green: '#22c55e',
-                        red: '#ef4444'
-                    };
-                    const stops = colorsAtCell.map((c, idx) => {
-                        const from = (idx * 100) / colorsAtCell.length;
-                        const to = ((idx + 1) * 100) / colorsAtCell.length;
-                        return `${colorMap[c]} ${from}% ${to}%`;
-                    });
-                    td.style.background = `linear-gradient(135deg, ${stops.join(', ')})`;
-                    td.style.color = '#000';
+            if (activeColorSearch) {
+                const value = String(cell).trim();
+                const normalizedValue = /^\\d{1,3}$/.test(value) ? value.padStart(3, '0') : value;
+                if (matchingNumbers.has(normalizedValue)) {
+                    td.style.backgroundColor = activeColorSearch.hexColor;
+                    td.style.color = getReadableTextColor(activeColorSearch.hexColor);
                     td.style.fontWeight = 'bold';
+                    td.style.border = '2px solid ' + activeColorSearch.hexColor;
+                    td.title = normalizedValue + ' — ' + activeColorSearch.label;
+                }
+            } else {
+                const colorsAtCell = highlightMap[key];
+                if (colorsAtCell && colorsAtCell.length) {
+                    // Keep overlapping Yellow/Green/Red search marks visible.
+                    if (colorsAtCell.length === 1) {
+                        td.className = `highlight-${colorsAtCell[0]}`;
+                    } else {
+                        const colorMap = {
+                            yellow: '#fbbf24',
+                            green: '#22c55e',
+                            red: '#ef4444'
+                        };
+                        const stops = colorsAtCell.map((c, idx) => {
+                            const from = (idx * 100) / colorsAtCell.length;
+                            const to = ((idx + 1) * 100) / colorsAtCell.length;
+                            return `${colorMap[c]} ${from}% ${to}%`;
+                        });
+                        td.style.background = `linear-gradient(135deg, ${stops.join(', ')})`;
+                        td.style.color = '#000';
+                        td.style.fontWeight = 'bold';
+                    }
                 }
             }
             tr.appendChild(td);
