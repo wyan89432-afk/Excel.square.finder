@@ -212,7 +212,7 @@ function renderColorMapTable() {
         td.textContent=v;
         if (activeColorSearch) {
           const value = String(v).trim();
-          const normalizedValue = /^\\d{1,3}$/.test(value) ? value.padStart(3, '0') : value;
+          const normalizedValue = /^\d{1,3}$/.test(value) ? value.padStart(3, '0') : value;
           if (matchingNumbers.has(normalizedValue)) {
             td.style.backgroundColor = activeColorSearch.hexColor;
             td.style.color = getReadableTextColor(activeColorSearch.hexColor);
