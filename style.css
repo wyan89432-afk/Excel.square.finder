@@ -250,8 +250,9 @@ td.highlight-red {
 }
 
 
-/* Clickable color palette: one compact horizontal strip with horizontal scrolling on small screens. */
+/* Horizontal color-search palette */
 .color-palette {
+    flex: 0 0 100%;
     width: 100%;
     display: flex;
     flex-wrap: nowrap;
@@ -287,6 +288,7 @@ td.highlight-red {
 }
 .palette-symbol {
     font-size: 19px;
+    line-height: 1;
     font-weight: bold;
 }
 .diamond {
@@ -303,6 +305,15 @@ td.highlight-red {
     height: 19px;
     background: var(--swatch);
     border-radius: 2px;
+}
+.color-search-info {
+    padding: 10px;
+    margin-bottom: 6px;
+    color: #d6e7ff;
+    background: #0f1b33;
+    border-radius: 6px;
+    font-size: 13px;
+    font-weight: 600;
 }
 #colorMapWrapper table { border-collapse: collapse; white-space: nowrap; font-size: 12px; }
 #colorMapWrapper th { background: #375a7f; color: #fff; position: sticky; top: 0; z-index: 10; }
