@@ -351,7 +351,8 @@ function renderColorSelectionBar() {
         const symbol = document.createElement('span');
         symbol.className = 'color-search-token-symbol';
         symbol.textContent = selection.symbol;
-        symbol.style.color = selection.hexColor;
+        symbol.style.setProperty('color', selection.hexColor, 'important');
+        symbol.style.setProperty('-webkit-text-fill-color', selection.hexColor, 'important');
         symbol.setAttribute('aria-hidden', 'true');
 
         const label = document.createElement('span');
