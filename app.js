@@ -309,9 +309,8 @@ function togglePaletteColor(button) {
     const existingIndex = selectedColorFilters.findIndex(item =>
         item.shape === selection.shape && item.colorName === selection.colorName
     );
-    // Palette taps only add a selection once. Remove it with the × on its token.
-    // This prevents a repeated tap from silently dropping a required color.
-    if (existingIndex >= 0) return;
+    // Every palette tap adds a separate selection token, including duplicates.
+    // This lets users select the same color/shape more than once.
     selectedColorFilters.push(selection);
 
     activeColorSearch = null;
