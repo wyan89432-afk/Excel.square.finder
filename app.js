@@ -11,6 +11,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     // from key_and_one_change when it is available.
     sourceRowLabels = tableData.map((_, i) => String(i + 1));
     renderTable1();
+    renderColorMapTable();
     setupZoom();
     await loadSourceRowLabels();
     document.getElementById('searchInput').addEventListener('keydown', (e) => {
@@ -175,6 +176,26 @@ function renderTable1() {
     wrapper.appendChild(inner);
 }
 
+function renderColorMapTable() {
+    const wrapper = document.getElementById('colorMapWrapper');
+    if (!wrapper) return;
+    const table = document.createElement('table');
+    const thead = document.createElement('thead');
+    const hr = document.createElement('tr');
+    const corner = document.createElement('th');
+    corner.textContent = '0'; corner.className = 'row-number'; hr.appendChild(corner);
+    headers.forEach(h => { const th=document.createElement('th'); th.textContent=h; hr.appendChild(th); });
+    thead.appendChild(hr); table.appendChild(thead);
+    const tbody=document.createElement('tbody');
+    tableData.forEach((row,ri)=>{
+      const tr=document.createElement('tr');
+      const n=document.createElement('td'); n.className='row-number'; n.textContent=getRowLabel(ri); tr.appendChild(n);
+      row.forEach(v=>{ const td=document.createElement('td'); td.textContent=v; tr.appendChild(td); });
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody); wrapper.replaceChildren(table);
+}
+
 function editCell(ri, ci, td) {
     const currentVal = tableData[ri][ci];
     const input = document.createElement('input');
@@ -196,6 +217,7 @@ function editCell(ri, ci, td) {
         }
         tableData[ri][ci] = val;
         td.textContent = val;
+        renderColorMapTable();
     };
 
     input.onkeydown = (e) => {
@@ -213,6 +235,7 @@ function addColumn() {
     headers.push(newHeader);
     tableData.forEach(row => row.push('000'));
     renderTable1();
+    renderColorMapTable();
     if (searchResults) {
         renderTable2();
         renderTable3();
