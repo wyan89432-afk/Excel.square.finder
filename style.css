@@ -318,3 +318,57 @@ td.highlight-red {
 #colorMapWrapper table { border-collapse: collapse; white-space: nowrap; font-size: 12px; }
 #colorMapWrapper th { background: #375a7f; color: #fff; position: sticky; top: 0; z-index: 10; }
 #colorMapWrapper td { background: #fff; color: #000; }
+
+
+/* Multi-color selection bar: each selected mark keeps its own color. */
+#searchInput[hidden],
+.color-search-tokens[hidden],
+.clear-color-selection[hidden] {
+    display: none !important;
+}
+.color-search-tokens {
+    flex: 1 1 300px;
+    min-width: 220px;
+    min-height: 42px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 7px;
+    padding: 5px 8px;
+    border: 2px solid #00d4ff;
+    border-radius: 5px;
+    background: #0f3460;
+}
+.color-search-token {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 7px;
+    border: 1px solid #60738e;
+    border-radius: 6px;
+    background: #16213e;
+    color: #fff;
+    font-size: 13px;
+    white-space: nowrap;
+}
+.color-search-token-symbol {
+    font-size: 20px;
+    font-weight: 800;
+    line-height: 1;
+}
+.remove-color-token {
+    padding: 0 2px;
+    border: 0;
+    background: transparent;
+    color: #ddd;
+    font-size: 17px;
+    cursor: pointer;
+}
+.clear-color-selection {
+    padding: 9px 12px;
+    border: 1px solid #e0a22e;
+    border-radius: 5px;
+    background: #493414;
+    color: #fff;
+    cursor: pointer;
+}
