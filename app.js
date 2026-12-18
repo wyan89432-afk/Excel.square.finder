@@ -14,6 +14,21 @@ document.addEventListener('DOMContentLoaded', async () => {
     renderColorMapTable();
     setupZoom();
     await loadSourceRowLabels();
+    const searchInput = document.getElementById('searchInput');
+    document.querySelectorAll('.color-palette [data-color]').forEach((button) => {
+        button.addEventListener('click', () => {
+            const color = button.dataset.color;
+            const symbol = button.dataset.symbol;
+            searchInput.value = symbol;
+            searchInput.style.color = color;
+            searchInput.style.caretColor = color;
+            document.querySelectorAll('.color-palette .palette-item').forEach(item => {
+                item.classList.toggle('selected', item === button);
+                item.setAttribute('aria-pressed', item === button ? 'true' : 'false');
+            });
+            searchInput.focus();
+        });
+    });
     document.getElementById('searchInput').addEventListener('keydown', (e) => {
         if (e.key === 'Enter') performSearch();
     });
