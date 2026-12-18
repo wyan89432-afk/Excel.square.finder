@@ -468,7 +468,7 @@ function renderTable2() {
         let foundCellCount = 0;
         tableData.forEach(row => row.forEach(cell => {
             const value = String(cell).trim();
-            if (/^\\d{1,3}$/.test(value) && matchingNumbers.has(value.padStart(3, '0'))) {
+            if (/^\d{1,3}$/.test(value) && matchingNumbers.has(value.padStart(3, '0'))) {
                 foundCellCount++;
             }
         }));
@@ -508,7 +508,7 @@ function renderTable2() {
             const key = `${ri}-${ci}`;
             if (activeColorSearch) {
                 const value = String(cell).trim();
-                const normalizedValue = /^\\d{1,3}$/.test(value) ? value.padStart(3, '0') : value;
+                const normalizedValue = /^\d{1,3}$/.test(value) ? value.padStart(3, '0') : value;
                 if (matchingNumbers.has(normalizedValue)) {
                     td.style.backgroundColor = activeColorSearch.hexColor;
                     td.style.color = getReadableTextColor(activeColorSearch.hexColor);
