@@ -5,7 +5,7 @@ let searchResults = null;
 let activeColorSearch = null;
 let selectedColorFilters = [];
 let sourceRowLabels = [];
-let zoomLevels = { table1: 1, table2: 1, table3: 1, table4: 1, table5: 1, table6: 1 };
+let zoomLevels = { table1: 1, table2: 1, table3: 1, table4: 1, table5: 1, table6: 1, bkBreak: 1 };
 
 // Initialize
 document.addEventListener('DOMContentLoaded', async () => {
@@ -101,7 +101,7 @@ async function loadSourceRowLabels() {
 
 // ============ ZOOM FEATURE ============
 function setupZoom() {
-    ['table1Wrapper', 'table2Wrapper', 'table3Wrapper', 'table4Wrapper', 'table5Wrapper', 'table6Wrapper'].forEach(id => {
+    ['table1Wrapper', 'table2Wrapper', 'table3Wrapper', 'table4Wrapper', 'table5Wrapper', 'table6Wrapper', 'bkBreakWrapper'].forEach(id => {
         const wrapper = document.getElementById(id);
         if (!wrapper) return;
         wrapper.addEventListener('wheel', (e) => {
@@ -184,6 +184,7 @@ function renderTable1() {
     table.appendChild(tbody);
     inner.appendChild(table);
     wrapper.appendChild(inner);
+    if (typeof renderBkBreakTable === 'function') renderBkBreakTable();
 }
 
 function renderColorMapTable() {
@@ -270,6 +271,7 @@ function editCell(ri, ci, td) {
         tableData[ri][ci] = val;
         td.textContent = val;
         renderColorMapTable();
+        if (typeof renderBkBreakTable === 'function') renderBkBreakTable();
     };
 
     input.onkeydown = (e) => {
