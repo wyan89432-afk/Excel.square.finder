@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Excel Square Finder</title>
-    <link rel="stylesheet" href="style.css?v=multi-color-7">
+    <link rel="stylesheet" href="style.css?v=multi-color-8-bk-search">
 </head>
 <body>
     <div class="container">
@@ -66,6 +66,13 @@
         <section class="table-section" id="bkBreakSection">
             <h2>Bk"ဘရိတ်"</h2>
             <p class="table-desc">Fixed Table ရှိ cell တစ်ခုချင်းစီ၏ ဂဏန်း ၃ လုံးကို ပေါင်းပြီး နောက်ဆုံးတစ်လုံးသာ ပြသသည်။</p>
+            <div class="bk-break-search-controls">
+                <button type="button" id="bkBreakSelectBtn" class="bk-break-select-btn" onclick="toggleBkBreakSelectMode()" aria-pressed="false">Select: OFF</button>
+                <button type="button" id="bkBreakSearchBtn" class="bk-break-search-btn" onclick="searchBkBreakPattern()">Search</button>
+                <button type="button" id="bkBreakClearBtn" class="bk-break-clear-btn" onclick="clearBkBreakPattern()">Clear</button>
+                <div id="bkBreakSelectionInfo" class="bk-break-selection-info" aria-live="polite">Select ကို ON လုပ်ပြီး Bk Break table မှာ cell ၃ ခုမှ ၄ ခုအထိ ရွေးပါ။</div>
+            </div>
+            <p class="table-desc">ပုံစံတူ ရှာရန်: Select ON လုပ်ပြီး cell ၃–၄ ခုရွေးပါ။ Select OFF လုပ်ပြီးမှ Search နှိပ်ပါ။ ရွေးထားသော cell များ၏ အကွာအဝေး/ထောင့်ဖြတ်ပုံစံကို ထိန်းထားပြီး digit အစဉ်မတူလည်း ကိုက်ညီမှုကို ရှာပေးသည်။</p>
             <div class="table-controls">
                 <div class="zoom-controls">
                     <button onclick="zoomOut('bkBreak')">−</button>
@@ -165,7 +172,7 @@
     </div>
 
     <script src="data.js"></script>
-    <script src="break-table.js?v=bk-break-always-2"></script>
+    <script src="break-table.js?v=bk-special-search-1"></script>
     <script src="color-map.js?v=multi-color-7"></script>
     <script src="app.js?v=bk-break-always-2"></script>
 </body>
