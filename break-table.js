@@ -24,6 +24,8 @@ function setupBkBreakSearchControls() {
         bkBreakSelectMode = !bkBreakSelectMode;
         selectButton.classList.toggle('active', bkBreakSelectMode);
         selectButton.setAttribute('aria-pressed', bkBreakSelectMode ? 'true' : 'false');
+        const breakTable = document.getElementById('bkBreakTable');
+        if (breakTable) breakTable.classList.toggle('bk-break-selecting', bkBreakSelectMode);
         if (bkBreakSelectMode) {
             bkBreakMatches = [];
             document.querySelectorAll('#bkBreakTable .bk-break-match').forEach(cell => cell.classList.remove('bk-break-match'));
