@@ -492,3 +492,22 @@ td.highlight-red {
     color: #24103f !important;
     box-shadow: inset 0 0 0 3px #6537a5;
 }
+
+
+/* Explicit result list for Bk Break special search */
+.bk-break-search-results {
+    flex-basis: 100%;
+    width: 100%;
+    margin-top: 8px;
+    padding: 10px 12px;
+    border: 1px solid #375a7f;
+    border-radius: 6px;
+    background: #101d35;
+    color: #f2f6ff;
+    font-size: 13px;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+}
+.bk-break-search-results:empty { display: none; }
+.bk-break-search-results ol { margin: 6px 0 0; padding-left: 22px; }
+.bk-break-search-results li { margin: 3px 0; }
