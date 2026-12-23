@@ -62,6 +62,20 @@
             </div>
         </div>
 
+        <!-- Bk Break Table: one digit per source cell -->
+        <section class="table-section" id="bkBreakSection">
+            <h2>Bk"ဘရိတ်"</h2>
+            <p class="table-desc">Fixed Table ရှိ cell တစ်ခုချင်းစီ၏ ဂဏန်း ၃ လုံးကို ပေါင်းပြီး နောက်ဆုံးတစ်လုံးသာ ပြသသည်။</p>
+            <div class="table-controls">
+                <div class="zoom-controls">
+                    <button onclick="zoomOut('bkBreak')">−</button>
+                    <button onclick="zoomReset('bkBreak')">Reset</button>
+                    <button onclick="zoomIn('bkBreak')">+</button>
+                </div>
+            </div>
+            <div class="table-wrapper" id="bkBreakWrapper"></div>
+        </section>
+
         <section class="table-section" id="colorMapSection">
           <h2>Color map bk တူ ရှာရန်</h2>
           <p class="table-desc">Fixed Table မှ data အပြည့်အစုံကို တူညီစွာ ပြသထားသည်။</p>
@@ -151,6 +165,7 @@
     </div>
 
     <script src="data.js"></script>
+    <script src="break-table.js"></script>
     <script src="color-map.js?v=multi-color-7"></script>
     <script src="app.js?v=multi-color-7"></script>
 </body>
