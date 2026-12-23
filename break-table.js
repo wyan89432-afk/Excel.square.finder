@@ -128,8 +128,32 @@ function performBkBreakSpecialSearch() {
     setBkBreakStatus(
         'ရွေးထားသော ဂဏန်း: ' + bkBreakSelections.map(item => item.value).join(' - ') +
         ' | ပုံစံအကွာအဝေး: ' + shapeDescription +
-        ' | တွေ့ရှိမှု: ' + found.length + ' ခု။ ရွေးထားသော digit များကို အစီအစဉ်ပြောင်းထားသည့် ပုံစံများလည်း ပါဝင်သည်။'
+        ' | တွေ့ရှိမှု: ' + found.length + ' ခု။ Digit အစီအစဉ်ပြောင်းထားသည့် ပုံစံများပါဝင်သည်။'
     );
+
+    // List every match with its row/column positions as well as highlighting it.
+    const resultsPanel = document.getElementById('bkBreakSearchResults');
+    if (resultsPanel) {
+        resultsPanel.replaceChildren();
+        if (!found.length) {
+            resultsPanel.textContent = 'ကိုက်ညီသော ပုံစံ မတွေ့ပါ။';
+        } else {
+            const heading = document.createElement('strong');
+            heading.textContent = 'တွေ့ရှိသော ပုံစံများ (' + found.length + ' ခု)';
+            resultsPanel.appendChild(heading);
+            const list = document.createElement('ol');
+            found.forEach((positions) => {
+                const item = document.createElement('li');
+                const digits = positions.map(point => getBkBreakDigit(tableData[point.rowIndex][point.columnIndex])).join('');
+                const locations = positions.map(point =>
+                    'Row ' + getRowLabel(point.rowIndex) + ' / Column ' + headers[point.columnIndex]
+                ).join(' → ');
+                item.textContent = digits + ' — ' + locations;
+                list.appendChild(item);
+            });
+            resultsPanel.appendChild(list);
+        }
+    }
 }
 
 function renderBkBreakTable() {
