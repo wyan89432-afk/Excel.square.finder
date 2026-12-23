@@ -482,3 +482,70 @@ td.highlight-red {
     outline: 3px solid #0284c7;
     outline-offset: -3px;
 }
+
+
+/* Bk Break Table: select a spatial pattern, then search it on demand. */
+.bk-break-search-controls {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin: 10px 0 12px;
+}
+.bk-break-action,
+.bk-break-clear-action {
+    min-width: 82px;
+    padding: 9px 16px;
+    border: 1px solid #6683a6;
+    border-radius: 6px;
+    background: #0f3460;
+    color: #fff;
+    font-weight: 700;
+    cursor: pointer;
+}
+.bk-break-action.active {
+    border-color: #ffd54a;
+    background: #806000;
+    color: #fff;
+}
+.bk-break-search-action {
+    border-color: #00d4ff;
+    background: #00d4ff;
+    color: #102033;
+}
+.bk-break-clear-action {
+    min-width: 60px;
+    border-color: #a65a5a;
+    background: #542b36;
+}
+.bk-break-search-status {
+    flex: 1 1 260px;
+    min-width: 180px;
+    color: #d5e2f2;
+    font-size: 13px;
+    line-height: 1.5;
+}
+#bkBreakTable td.bk-break-cell {
+    user-select: none;
+}
+#bkBreakTable.bk-break-selecting td.bk-break-cell {
+    cursor: crosshair;
+}
+#bkBreakTable td.bk-break-selected {
+    background: #80d8ff !important;
+    color: #06243a !important;
+    font-weight: 900;
+    box-shadow: inset 0 0 0 3px #0874ae;
+}
+#bkBreakTable td.bk-break-match {
+    background: #ffe36e !important;
+    color: #312500 !important;
+    font-weight: 900;
+    outline: 2px solid #bd8b00;
+    outline-offset: -2px;
+}
+#bkBreakTable td.bk-break-selected.bk-break-match {
+    background: #c6a6ff !important;
+    color: #24103f !important;
+    box-shadow: inset 0 0 0 3px #6537a5;
+}
