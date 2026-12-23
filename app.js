@@ -13,6 +13,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     // from key_and_one_change when it is available.
     sourceRowLabels = tableData.map((_, i) => String(i + 1));
     renderTable1();
+    renderBkBreakTable();
     renderColorMapTable();
     setupZoom();
     const searchInput = document.getElementById('searchInput');
