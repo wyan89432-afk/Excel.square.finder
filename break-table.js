@@ -22,6 +22,7 @@ function setupBkBreakSearchControls() {
     selectButton.dataset.ready = 'true';
     selectButton.addEventListener('click', () => {
         bkBreakSelectMode = !bkBreakSelectMode;
+        selectButton.textContent = bkBreakSelectMode ? 'Select: ON' : 'Select: OFF';
         selectButton.classList.toggle('active', bkBreakSelectMode);
         selectButton.setAttribute('aria-pressed', bkBreakSelectMode ? 'true' : 'false');
         const breakTable = document.getElementById('bkBreakTable');
@@ -40,6 +41,7 @@ function setupBkBreakSearchControls() {
         bkBreakSelectMode = false;
         bkBreakSelections = [];
         bkBreakMatches = [];
+        selectButton.textContent = 'Select: OFF';
         selectButton.classList.remove('active');
         selectButton.setAttribute('aria-pressed', 'false');
         renderBkBreakTable();
