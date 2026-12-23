@@ -2,7 +2,7 @@
 // to the units digit of the sum of its three digits.
 function getBkBreakDigit(value) {
     const text = String(value ?? '').trim();
-    if (!/^\\d{3}$/.test(text)) return text;
+    if (!/^\d{3}$/.test(text)) return text;
     const sum = Number(text[0]) + Number(text[1]) + Number(text[2]);
     return String(sum % 10);
 }
