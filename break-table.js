@@ -2,162 +2,145 @@
 // to the units digit of the sum of its three digits.
 function getBkBreakDigit(value) {
     const text = String(value ?? '').trim();
-    if (!/^\d{3}$/.test(text)) return text;
+    if (!/^\\d{3}$/.test(text)) return text;
     const sum = Number(text[0]) + Number(text[1]) + Number(text[2]);
     return String(sum % 10);
 }
 
-// Special pattern search state. The selected cell coordinates define the
-// exact shape and gaps; the selected digits are matched as an unordered set.
+// Special search: capture 3-4 cells, then search the same relative shape.
+// Digit order is flexible, so 525 also matches 552 and 255.
 let bkBreakSelectMode = false;
-let bkBreakSelectedCells = [];
-let bkBreakSearchMatches = [];
-let bkBreakHasSearched = false;
-let bkBreakStatusMessage = 'Select ကို ON လုပ်ပြီး Bk Break table မှာ cell ၃ ခုမှ ၄ ခုအထိ ရွေးပါ။';
+let bkBreakSelections = [];
+let bkBreakMatches = [];
 
-function bkBreakCellKey(row, col) {
-    return row + '-' + col;
-}
-
-function updateBkBreakControls() {
+function setupBkBreakSearchControls() {
     const selectButton = document.getElementById('bkBreakSelectBtn');
     const searchButton = document.getElementById('bkBreakSearchBtn');
-    const info = document.getElementById('bkBreakSelectionInfo');
-    if (!selectButton || !searchButton || !info) return;
+    const clearButton = document.getElementById('bkBreakClearBtn');
+    if (!selectButton || !searchButton || !clearButton || selectButton.dataset.ready === 'true') return;
 
-    selectButton.textContent = bkBreakSelectMode ? 'Select: ON' : 'Select: OFF';
-    selectButton.classList.toggle('is-active', bkBreakSelectMode);
-    selectButton.setAttribute('aria-pressed', bkBreakSelectMode ? 'true' : 'false');
-    searchButton.disabled = bkBreakSelectMode;
-
-    const selectedDigits = bkBreakSelectedCells.map(cell => cell.digit).join(' • ');
-    const selectionText = 'ရွေးထားသည် ' + bkBreakSelectedCells.length + '/4' +
-        (selectedDigits ? ' — ' + selectedDigits : '');
-    info.textContent = selectionText + ' | ' + bkBreakStatusMessage;
-}
-
-function toggleBkBreakSelectMode() {
-    if (!bkBreakSelectMode && bkBreakHasSearched) {
-        // Starting a new selection after a completed search starts a fresh pattern.
-        bkBreakSelectedCells = [];
-        bkBreakSearchMatches = [];
-        bkBreakHasSearched = false;
-    }
-
-    bkBreakSelectMode = !bkBreakSelectMode;
-    bkBreakStatusMessage = bkBreakSelectMode
-        ? 'Cell များကို ရွေးပါ။ ရွေးပြီးလျှင် Select ကို OFF လုပ်ပါ။'
-        : 'Select ပိတ်ထားသည်။ Search ကိုနှိပ်မှသာ ရှာဖွေပါမည်။';
-    renderBkBreakTable();
-}
-
-function handleBkBreakCellClick(row, col) {
-    if (!bkBreakSelectMode) return;
-
-    const existingIndex = bkBreakSelectedCells.findIndex(cell =>
-        cell.row === row && cell.col === col
-    );
-
-    if (existingIndex >= 0) {
-        bkBreakSelectedCells.splice(existingIndex, 1);
-    } else {
-        if (bkBreakSelectedCells.length >= 4) {
-            bkBreakStatusMessage = 'အများဆုံး cell ၄ ခုသာ ရွေးနိုင်သည်။ ပြန်ဖြုတ်ရန် ရွေးထားသော cell ကို ထပ်နှိပ်ပါ။';
-            updateBkBreakControls();
-            return;
+    selectButton.dataset.ready = 'true';
+    selectButton.addEventListener('click', () => {
+        bkBreakSelectMode = !bkBreakSelectMode;
+        selectButton.classList.toggle('active', bkBreakSelectMode);
+        selectButton.setAttribute('aria-pressed', bkBreakSelectMode ? 'true' : 'false');
+        if (bkBreakSelectMode) {
+            bkBreakMatches = [];
+            document.querySelectorAll('#bkBreakTable .bk-break-match').forEach(cell => cell.classList.remove('bk-break-match'));
+            setBkBreakStatus('Select ဖွင့်ထားသည်။ ဘရိတ် Table ထဲမှ cell ၃ ခု သို့မဟုတ် ၄ ခုအထိ ရွေးပါ။');
+        } else {
+            setBkBreakStatus('Select ပိတ်ထားသည်။ ရွေးထားသောပုံစံကို သိမ်းထားသည်။ Search ကိုနှိပ်မှသာ ရှာဖွေမည်။');
         }
+    });
 
-        bkBreakSelectedCells.push({
-            row,
-            col,
-            digit: getBkBreakDigit(tableData[row][col])
-        });
+    searchButton.addEventListener('click', performBkBreakSpecialSearch);
+    clearButton.addEventListener('click', () => {
+        bkBreakSelectMode = false;
+        bkBreakSelections = [];
+        bkBreakMatches = [];
+        selectButton.classList.remove('active');
+        selectButton.setAttribute('aria-pressed', 'false');
+        renderBkBreakTable();
+        setBkBreakStatus('ရွေးချယ်ထားသော ပုံစံကို ဖျက်ပြီးပါပြီ။ Select ကိုနှိပ်၍ အသစ်ရွေးနိုင်သည်။');
+    });
+    setBkBreakStatus('Select ကိုနှိပ်ပြီး ဘရိတ် Table မှ cell ၃ ခု သို့မဟုတ် ၄ ခု ရွေးပါ။');
+}
+
+function setBkBreakStatus(message) {
+    const status = document.getElementById('bkBreakSearchStatus');
+    if (status) status.textContent = message;
+}
+
+function addBkBreakSelection(rowIndex, columnIndex, value, cell) {
+    if (!bkBreakSelectMode) return;
+    if (bkBreakSelections.some(item => item.rowIndex === rowIndex && item.columnIndex === columnIndex)) {
+        setBkBreakStatus('ဒီ cell ကို ရွေးပြီးသားဖြစ်သည်။ အခြား cell ကို ရွေးပါ။');
+        return;
+    }
+    if (bkBreakSelections.length >= 4) {
+        setBkBreakStatus('အများဆုံး cell ၄ ခုသာ ရွေးနိုင်သည်။ Select ကိုပိတ်ပြီး Search ကိုနှိပ်ပါ။');
+        return;
     }
 
-    bkBreakSearchMatches = [];
-    bkBreakHasSearched = false;
-    bkBreakStatusMessage = bkBreakSelectedCells.length >= 3
-        ? 'ရွေးချယ်မှု မှတ်ထားပြီးပါပြီ။ Select ပိတ်ပြီး Search နှိပ်ပါ။'
-        : 'အနည်းဆုံး ၃ ခု၊ အများဆုံး ၄ ခု ရွေးပါ။';
-    renderBkBreakTable();
+    const selection = {
+        rowIndex,
+        columnIndex,
+        value: String(value)
+    };
+    bkBreakSelections.push(selection);
+    cell.classList.add('bk-break-selected');
+    cell.title = 'ရွေးထားသော နံပါတ် ' + bkBreakSelections.length;
+    setBkBreakStatus(
+        'ရွေးထားသည် ' + bkBreakSelections.length + '/4 — ' +
+        bkBreakSelections.map(item => item.value).join(' - ') +
+        (bkBreakSelections.length < 3 ? '။ အနည်းဆုံး ၃ ခု ရွေးပါ။' : '။ ထပ်ရွေးနိုင်သည်၊ သို့မဟုတ် Select ပိတ်ပြီး Search နှိပ်ပါ။')
+    );
 }
 
-function clearBkBreakPattern() {
-    bkBreakSelectMode = false;
-    bkBreakSelectedCells = [];
-    bkBreakSearchMatches = [];
-    bkBreakHasSearched = false;
-    bkBreakStatusMessage = 'ရွေးချယ်မှုနှင့် ရှာဖွေမှုကို ရှင်းပြီးပါပြီ။';
-    renderBkBreakTable();
-}
-
-function searchBkBreakPattern() {
+function performBkBreakSpecialSearch() {
     if (bkBreakSelectMode) {
-        bkBreakStatusMessage = 'အရင် Select ကို OFF လုပ်ပါ။ Select ON ဖြစ်နေစဉ် Search မလုပ်ပါ။';
-        updateBkBreakControls();
+        setBkBreakStatus('ရှာဖွေမှု မစတင်သေးပါ။ Select ကိုအရင်ပိတ်ပြီးမှ Search ကိုနှိပ်ပါ။');
+        return;
+    }
+    if (bkBreakSelections.length < 3) {
+        setBkBreakStatus('Search လုပ်ရန် cell အနည်းဆုံး ၃ ခု ရွေးထားရမည်။');
         return;
     }
 
-    if (bkBreakSelectedCells.length < 3 || bkBreakSelectedCells.length > 4) {
-        bkBreakStatusMessage = 'ရှာဖွေရန် cell ၃ ခုမှ ၄ ခုအထိ အရင်ရွေးပါ။';
-        updateBkBreakControls();
-        return;
-    }
-
-    const minRow = Math.min(...bkBreakSelectedCells.map(cell => cell.row));
-    const minCol = Math.min(...bkBreakSelectedCells.map(cell => cell.col));
-    const offsets = bkBreakSelectedCells.map(cell => ({
-        row: cell.row - minRow,
-        col: cell.col - minCol
+    const minRow = Math.min(...bkBreakSelections.map(item => item.rowIndex));
+    const minColumn = Math.min(...bkBreakSelections.map(item => item.columnIndex));
+    const pattern = bkBreakSelections.map(item => ({
+        rowOffset: item.rowIndex - minRow,
+        columnOffset: item.columnIndex - minColumn
     }));
-    const maxRow = Math.max(...offsets.map(cell => cell.row));
-    const maxCol = Math.max(...offsets.map(cell => cell.col));
-    const targetDigits = bkBreakSelectedCells.map(cell => cell.digit).sort().join('');
-    const results = [];
+    const maxRowOffset = Math.max(...pattern.map(item => item.rowOffset));
+    const maxColumnOffset = Math.max(...pattern.map(item => item.columnOffset));
+    const wantedDigits = bkBreakSelections.map(item => item.value).sort().join('');
+    const found = [];
 
-    // Scan every possible placement of the same selected-cell shape. This
-    // preserves vertical, horizontal, diagonal, and custom row/column gaps.
-    for (let startRow = 0; startRow <= tableData.length - 1 - maxRow; startRow++) {
-        for (let startCol = 0; startCol <= headers.length - 1 - maxCol; startCol++) {
-            const cells = offsets.map(offset => ({
-                row: startRow + offset.row,
-                col: startCol + offset.col
+    for (let top = 0; top <= tableData.length - 1 - maxRowOffset; top++) {
+        for (let left = 0; left <= headers.length - 1 - maxColumnOffset; left++) {
+            const positions = pattern.map(point => ({
+                rowIndex: top + point.rowOffset,
+                columnIndex: left + point.columnOffset
             }));
-            const digits = cells.map(cell =>
-                getBkBreakDigit(tableData[cell.row][cell.col])
-            );
-
-            if (digits.some(digit => !/^\d$/.test(digit))) continue;
-            if (digits.slice().sort().join('') === targetDigits) {
-                results.push({ cells });
+            const values = positions.map(point => {
+                const row = tableData[point.rowIndex];
+                return row && row[point.columnIndex] !== undefined
+                    ? getBkBreakDigit(row[point.columnIndex])
+                    : null;
+            });
+            if (values.some(value => value === null)) continue;
+            if (values.slice().sort().join('') === wantedDigits) {
+                found.push(positions);
             }
         }
     }
 
-    bkBreakSearchMatches = results;
-    bkBreakHasSearched = true;
-    bkBreakStatusMessage = 'ပုံစံ digit: ' + targetDigits +
-        ' | ကိုက်ညီသော pattern: ' + results.length +
-        ' ခု | gap နှင့် cell ပုံစံတူညီမှုကို ထိန်းထားပြီး အစဉ်မတူလည်း ရှာထားသည်။';
+    bkBreakMatches = found;
     renderBkBreakTable();
+
+    const shapeDescription = pattern.map(point => '(' + point.rowOffset + ',' + point.columnOffset + ')').join(' ');
+    setBkBreakStatus(
+        'ရွေးထားသော ဂဏန်း: ' + bkBreakSelections.map(item => item.value).join(' - ') +
+        ' | ပုံစံအကွာအဝေး: ' + shapeDescription +
+        ' | တွေ့ရှိမှု: ' + found.length + ' ခု။ ရွေးထားသော digit များကို အစီအစဉ်ပြောင်းထားသည့် ပုံစံများလည်း ပါဝင်သည်။'
+    );
 }
 
 function renderBkBreakTable() {
     const wrapper = document.getElementById('bkBreakWrapper');
     if (!wrapper || typeof tableData === 'undefined' || typeof headers === 'undefined') return;
 
-    const selectedKeys = new Set(bkBreakSelectedCells.map(cell =>
-        bkBreakCellKey(cell.row, cell.col)
-    ));
+    const selectedKeys = new Set(bkBreakSelections.map(item => item.rowIndex + ':' + item.columnIndex));
     const matchedKeys = new Set();
-    bkBreakSearchMatches.forEach(match => {
-        match.cells.forEach(cell => matchedKeys.add(bkBreakCellKey(cell.row, cell.col)));
-    });
+    bkBreakMatches.forEach(match => match.forEach(point => matchedKeys.add(point.rowIndex + ':' + point.columnIndex)));
 
     const inner = document.createElement('div');
     inner.className = 'table-inner';
     const table = document.createElement('table');
     table.id = 'bkBreakTable';
+    if (bkBreakSelectMode) table.classList.add('bk-break-selecting');
 
     const thead = document.createElement('thead');
     const headerRow = document.createElement('tr');
@@ -184,19 +167,17 @@ function renderBkBreakTable() {
             : String(rowIndex + 1);
         tr.appendChild(rowNumber);
 
-        row.forEach((value, colIndex) => {
+        row.forEach((value, columnIndex) => {
+            const digit = getBkBreakDigit(value);
             const td = document.createElement('td');
-            td.textContent = getBkBreakDigit(value);
-            const key = bkBreakCellKey(rowIndex, colIndex);
-
-            if (matchedKeys.has(key)) td.classList.add('bk-break-match-cell');
-            if (selectedKeys.has(key)) td.classList.add('bk-break-selected-cell');
-
-            if (bkBreakSelectMode) {
-                td.classList.add('bk-break-selectable');
-                td.title = 'ရွေးရန် / ပြန်ဖြုတ်ရန်';
-                td.addEventListener('click', () => handleBkBreakCellClick(rowIndex, colIndex));
-            }
+            td.className = 'bk-break-cell';
+            td.textContent = digit;
+            td.dataset.rowIndex = String(rowIndex);
+            td.dataset.columnIndex = String(columnIndex);
+            const key = rowIndex + ':' + columnIndex;
+            if (selectedKeys.has(key)) td.classList.add('bk-break-selected');
+            if (matchedKeys.has(key)) td.classList.add('bk-break-match');
+            td.addEventListener('click', () => addBkBreakSelection(rowIndex, columnIndex, digit, td));
             tr.appendChild(td);
         });
         tbody.appendChild(tr);
@@ -204,5 +185,6 @@ function renderBkBreakTable() {
     table.appendChild(tbody);
     inner.appendChild(table);
     wrapper.replaceChildren(inner);
-    updateBkBreakControls();
 }
+
+document.addEventListener('DOMContentLoaded', setupBkBreakSearchControls);
