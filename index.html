@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Excel Square Finder</title>
-    <link rel="stylesheet" href="style.css?v=addition-mix-1">
+    <link rel="stylesheet" href="style.css?v=color-map-number-search-1">
 </head>
 <body>
     <div class="container">
@@ -115,6 +115,20 @@
         <section class="table-section" id="colorMapSection">
           <h2>Color map bk တူ ရှာရန်</h2>
           <p class="table-desc">Fixed Table မှ data အပြည့်အစုံကို တူညီစွာ ပြသထားသည်။</p>
+          <div class="color-map-number-search-panel">
+            <label for="colorMapNumberSearchInput">Number Search (ဂဏန်း ၃ လုံးပါ Number ၁ ခုမှ ၃ ခုအထိ)</label>
+            <div class="color-map-number-search-controls">
+              <input id="colorMapNumberSearchInput" type="text" inputmode="numeric" autocomplete="off" placeholder="ဥပမာ 895, 123, 456" aria-describedby="colorMapNumberSearchStatus">
+              <button type="button" id="colorMapNumberSearchButton">Search</button>
+              <button type="button" id="colorMapNumberSearchClear">Clear</button>
+            </div>
+            <div class="color-map-number-search-legend" aria-label="Pair highlight colors">
+              <span><i class="pair-color-swatch pair-color-yellow"></i> 1st Pair</span>
+              <span><i class="pair-color-swatch pair-color-green"></i> 2nd Pair</span>
+              <span><i class="pair-color-swatch pair-color-red"></i> 3rd Pair</span>
+            </div>
+            <p id="colorMapNumberSearchStatus" class="color-map-number-search-status" aria-live="polite"></p>
+          </div>
           <button type="button" id="colorSummaryToggle" class="color-summary-toggle" hidden>Summary ကို ပြရန်</button>
           <div id="colorSummaryWrapper" class="color-summary-wrapper" hidden></div>
           <div class="table-wrapper" id="colorMapWrapper"></div>
@@ -203,6 +217,6 @@
     <script src="data.js"></script>
     <script src="break-table.js?v=bk-special-search-3"></script>
     <script src="color-map.js?v=multi-color-7"></script>
-    <script src="app.js?v=addition-mix-1"></script>
+    <script src="app.js?v=color-map-number-search-1"></script>
 </body>
 </html>
