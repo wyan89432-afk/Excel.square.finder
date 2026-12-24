@@ -5,7 +5,7 @@ let searchResults = null;
 let activeColorSearch = null;
 let selectedColorFilters = [];
 let sourceRowLabels = [];
-let zoomLevels = { table1: 1, table2: 1, table3: 1, table4: 1, table5: 1, table6: 1, bkBreak: 1 };
+let zoomLevels = { table1: 1, additionTable: 1, table2: 1, table3: 1, table4: 1, table5: 1, table6: 1, bkBreak: 1 };
 
 // Initialize
 document.addEventListener('DOMContentLoaded', async () => {
@@ -102,7 +102,7 @@ async function loadSourceRowLabels() {
 
 // ============ ZOOM FEATURE ============
 function setupZoom() {
-    ['table1Wrapper', 'table2Wrapper', 'table3Wrapper', 'table4Wrapper', 'table5Wrapper', 'table6Wrapper', 'bkBreakWrapper'].forEach(id => {
+    ['table1Wrapper', 'additionTableWrapper', 'table2Wrapper', 'table3Wrapper', 'table4Wrapper', 'table5Wrapper', 'table6Wrapper', 'bkBreakWrapper'].forEach(id => {
         const wrapper = document.getElementById(id);
         if (!wrapper) return;
         wrapper.addEventListener('wheel', (e) => {
@@ -186,6 +186,74 @@ function renderTable1() {
     inner.appendChild(table);
     wrapper.appendChild(inner);
     if (typeof renderBkBreakTable === 'function') renderBkBreakTable();
+    renderAdditionTable();
+}
+
+// ============ ADDITION TABLE ============
+// Each source cell is split into three pair sums: front, back, and gap.
+// Sums are reduced to their units digit (modulo 10).
+function getAdditionPairDigit(firstDigit, secondDigit) {
+    return String((Number(firstDigit) + Number(secondDigit)) % 10);
+}
+
+function renderAdditionTable() {
+    const wrapper = document.getElementById('additionTableWrapper');
+    if (!wrapper || typeof tableData === 'undefined' || typeof headers === 'undefined') return;
+
+    const inner = document.createElement('div');
+    inner.className = 'table-inner';
+    const table = document.createElement('table');
+    table.id = 'additionTable';
+
+    const thead = document.createElement('thead');
+    const headerRow = document.createElement('tr');
+    const corner = document.createElement('th');
+    corner.textContent = '0';
+    corner.className = 'row-number';
+    headerRow.appendChild(corner);
+    headers.forEach(header => {
+        const th = document.createElement('th');
+        th.textContent = header;
+        headerRow.appendChild(th);
+    });
+    thead.appendChild(headerRow);
+    table.appendChild(thead);
+
+    const tbody = document.createElement('tbody');
+    tableData.forEach((row, rowIndex) => {
+        const tr = document.createElement('tr');
+        const rowNumber = document.createElement('td');
+        rowNumber.className = 'row-number';
+        rowNumber.textContent = getRowLabel(rowIndex);
+        tr.appendChild(rowNumber);
+
+        row.forEach(value => {
+            const td = document.createElement('td');
+            td.className = 'addition-cell';
+            const digits = String(value ?? '').trim();
+            if (/^\\d{3}$/.test(digits)) {
+                const front = getAdditionPairDigit(digits[0], digits[1]);
+                const back = getAdditionPairDigit(digits[1], digits[2]);
+                const gap = getAdditionPairDigit(digits[0], digits[2]);
+                [
+                    'ရှေ့ ' + front,
+                    'နောက် ' + back,
+                    'ဂွ ' + gap
+                ].forEach(label => {
+                    const line = document.createElement('span');
+                    line.textContent = label;
+                    td.appendChild(line);
+                });
+            } else {
+                td.textContent = digits;
+            }
+            tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+    inner.appendChild(table);
+    wrapper.replaceChildren(inner);
 }
 
 function renderColorMapTable() {
@@ -271,6 +339,7 @@ function editCell(ri, ci, td) {
         }
         tableData[ri][ci] = val;
         td.textContent = val;
+        renderAdditionTable();
         renderColorMapTable();
         if (typeof renderBkBreakTable === 'function') renderBkBreakTable();
     };
