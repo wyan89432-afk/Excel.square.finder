@@ -586,3 +586,85 @@ td.highlight-red {
     color: #171018;
     box-shadow: 0 0 0 2px rgba(255,79,163,.22);
 }
+
+
+/* Independent 3-digit reference-number search, scoped to Color Map only. */
+.color-map-number-search-panel {
+    margin: 10px 0 14px;
+    padding: 11px;
+    border: 1px solid #52627a;
+    border-radius: 7px;
+    background: #101d35;
+}
+.color-map-number-search-panel > label {
+    display: block;
+    margin-bottom: 8px;
+    color: #f2f6ff;
+    font-weight: 700;
+}
+.color-map-number-search-controls {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+}
+#colorMapNumberSearchInput {
+    flex: 1 1 220px;
+    min-width: 0;
+    min-height: 42px;
+    padding: 9px 11px;
+    border: 2px solid #00d4ff;
+    border-radius: 5px;
+    background: #0f3460;
+    color: #fff;
+    font: inherit;
+}
+#colorMapNumberSearchInput::placeholder { color: #b8c7d9; }
+.color-map-number-search-controls button {
+    min-height: 42px;
+    padding: 8px 15px;
+    border: 1px solid #00d4ff;
+    border-radius: 5px;
+    background: #00d4ff;
+    color: #102033;
+    font-weight: 800;
+    cursor: pointer;
+}
+.color-map-number-search-controls #colorMapNumberSearchClear {
+    border-color: #a65a5a;
+    background: #542b36;
+    color: #fff;
+}
+.color-map-number-search-legend {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 14px;
+    margin-top: 10px;
+    color: #f2f6ff;
+    font-size: 13px;
+}
+.color-map-number-search-legend span {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+}
+.pair-color-swatch {
+    display: inline-block;
+    width: 15px;
+    height: 15px;
+    border: 1px solid #fff;
+    border-radius: 3px;
+}
+.pair-color-yellow { background: #FFFF00; }
+.pair-color-green { background: #00FF00; }
+.pair-color-red { background: #FF0000; }
+.color-map-number-search-status {
+    min-height: 1.3em;
+    margin-top: 8px;
+    color: #d5e2f2;
+    font-size: 13px;
+    line-height: 1.45;
+}
+.color-map-number-info {
+    border-left: 4px solid #00d4ff;
+    line-height: 1.55;
+}
