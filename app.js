@@ -231,7 +231,7 @@ function renderAdditionTable() {
             const td = document.createElement('td');
             td.className = 'addition-cell';
             const digits = String(value ?? '').trim();
-            if (/^\\d{3}$/.test(digits)) {
+            if (/^\d{3}$/.test(digits)) {
                 const front = getAdditionPairDigit(digits[0], digits[1]);
                 const back = getAdditionPairDigit(digits[1], digits[2]);
                 const gap = getAdditionPairDigit(digits[0], digits[2]);
