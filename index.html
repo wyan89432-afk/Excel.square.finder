@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Excel Square Finder</title>
-    <link rel="stylesheet" href="style.css?v=bk-special-search-3">
+    <link rel="stylesheet" href="style.css?v=addition-table-1">
 </head>
 <body>
     <div class="container">
@@ -61,6 +61,20 @@
                 <table id="table1"></table>
             </div>
         </div>
+
+        <!-- Addition Table: three pair sums per source cell -->
+        <section class="table-section" id="additionTableSection">
+            <h2>ပေါင်းခြင်း</h2>
+            <p class="table-desc">Fixed Table ရှိ ဂဏန်း ၃ လုံးကို ရှေ့၊ နောက်၊ ဂွ ဟူ၍ နှစ်လုံးစီပေါင်းပြီး နောက်ဆုံးတစ်လုံးသာ ပြသသည်။</p>
+            <div class="table-controls">
+                <div class="zoom-controls">
+                    <button onclick="zoomOut('additionTable')">−</button>
+                    <button onclick="zoomReset('additionTable')">Reset</button>
+                    <button onclick="zoomIn('additionTable')">+</button>
+                </div>
+            </div>
+            <div class="table-wrapper" id="additionTableWrapper"></div>
+        </section>
 
         <!-- Bk Break Table: one digit per source cell -->
         <section class="table-section" id="bkBreakSection">
@@ -175,6 +189,6 @@
     <script src="data.js"></script>
     <script src="break-table.js?v=bk-special-search-3"></script>
     <script src="color-map.js?v=multi-color-7"></script>
-    <script src="app.js?v=bk-break-always-2"></script>
+    <script src="app.js?v=addition-table-1"></script>
 </body>
 </html>
