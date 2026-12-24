@@ -533,3 +533,15 @@ td.highlight-red {
     border-top: 1px solid #999;
     font-weight: 700;
 }
+
+/* Addition table: independent pair-sum search and multi-color highlights. */
+.addition-search-panel { margin: 10px 0 14px; padding: 10px; border: 1px solid #52627a; border-radius: 7px; background: #101d35; }
+.addition-search-panel > label { display: block; margin-bottom: 7px; color: #f2f6ff; font-weight: 700; }
+#additionSearchInput { display: block; box-sizing: border-box; width: 100%; min-height: 42px; padding: 9px 10px; border: 2px solid #00d4ff; border-radius: 5px; background: #0f3460; color: #fff; font: inherit; resize: vertical; }
+.addition-search-buttons { display: flex; flex-wrap: wrap; gap: 7px; margin-top: 9px; }
+.addition-search-buttons button { padding: 9px 12px; border: 1px solid #6683a6; border-radius: 6px; background: #203b5d; color: #fff; font-weight: 700; cursor: pointer; }
+.addition-search-buttons .addition-search-clear { border-color: #a65a5a; background: #542b36; }
+.addition-search-legend { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 9px; color: #f2f6ff; font-size: 13px; }
+.addition-search-status { margin: 8px 0 0; color: #d5e2f2; font-size: 13px; line-height: 1.5; }
+#additionTable td.addition-search-match { font-weight: 800; box-shadow: inset 0 0 0 2px #263238; }
+#additionTable td.addition-search-multi-match { outline: 2px solid #263238; outline-offset: -2px; }
