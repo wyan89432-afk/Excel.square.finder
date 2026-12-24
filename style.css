@@ -557,3 +557,11 @@ td.highlight-red {
 #additionTable td.addition-search-match:not(.addition-search-multi-match) {
     background-image: none !important;
 }
+
+
+/* Pink emphasis applies only to the pair labels selected by the active Addition search. */
+#additionTable td.addition-cell span.addition-search-pink-label {
+    color: #FF4FA3 !important;
+    font-weight: 900 !important;
+    text-shadow: 0 0 1px rgba(255, 79, 163, 0.35);
+}
