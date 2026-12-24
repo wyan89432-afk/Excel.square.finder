@@ -244,6 +244,12 @@ function renderAdditionTable() {
                     line.textContent = label;
                     td.appendChild(line);
                 });
+
+                // Show the exact source number from the Fixed Table beneath its three sums.
+                const sourceNumber = document.createElement('span');
+                sourceNumber.className = 'addition-source-number';
+                sourceNumber.textContent = digits;
+                td.appendChild(sourceNumber);
             } else {
                 td.textContent = digits;
             }
