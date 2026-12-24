@@ -199,7 +199,7 @@ function getAdditionPairDigit(firstDigit, secondDigit) {
 
 // Independent search state for the Addition table only.
 let additionSearch = { mode: null, numbers: [] };
-const ADDITION_SEARCH_COLORS = ['#ffe36e', '#55d98b', '#ff626b'];
+const ADDITION_SEARCH_COLORS = ['#FFFF00', '#00FF00', '#FF1744'];
 
 function getAdditionParts(value) {
     const digits = String(value ?? '').trim();
@@ -274,7 +274,13 @@ function renderAdditionTable() {
             const matchColors = getAdditionSearchColors(value);
             if (matchColors.length === 1) {
                 td.style.setProperty('background', matchColors[0], 'important');
-                td.style.setProperty('color', '#17202a', 'important');
+                td.style.setProperty('background-color', matchColors[0], 'important');
+                td.style.setProperty('background-image', 'none', 'important');
+                td.style.setProperty('color', '#000000', 'important');
+                td.style.setProperty('color-scheme', 'only light');
+                td.style.setProperty('forced-color-adjust', 'none');
+                td.style.setProperty('filter', 'none');
+                td.style.setProperty('opacity', '1');
                 td.classList.add('addition-search-match');
             } else if (matchColors.length > 1) {
                 const stops = matchColors.map((color, index) => {
@@ -282,8 +288,14 @@ function renderAdditionTable() {
                     const end = ((index + 1) / matchColors.length) * 100;
                     return color + ' ' + start + '% ' + end + '%';
                 }).join(', ');
-                td.style.setProperty('background', 'linear-gradient(135deg, ' + stops + ')', 'important');
-                td.style.setProperty('color', '#17202a', 'important');
+                td.style.setProperty('background-color', '#FFFFFF', 'important');
+                td.style.setProperty('background-image', 'linear-gradient(135deg, ' + stops + ')', 'important');
+                td.style.setProperty('background-repeat', 'no-repeat');
+                td.style.setProperty('color', '#000000', 'important');
+                td.style.setProperty('color-scheme', 'only light');
+                td.style.setProperty('forced-color-adjust', 'none');
+                td.style.setProperty('filter', 'none');
+                td.style.setProperty('opacity', '1');
                 td.classList.add('addition-search-match', 'addition-search-multi-match');
                 td.title = 'Number များစွာ၏ အရောင် ကိုက်ညီမှု';
             }
