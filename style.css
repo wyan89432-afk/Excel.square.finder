@@ -565,3 +565,24 @@ td.highlight-red {
     font-weight: 900 !important;
     text-shadow: 0 0 1px rgba(255, 79, 163, 0.35);
 }
+
+/* Addition search: optional modulo-10 mixed-sum matching toggle. */
+.addition-mix-toggle {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 8px;
+    padding: 9px 15px;
+    border: 2px solid #9aa8bd;
+    border-radius: 7px;
+    background: #35445b;
+    color: #fff;
+    font-weight: 800;
+    cursor: pointer;
+}
+.addition-mix-toggle.is-active {
+    border-color: #FF4FA3;
+    background: #FF4FA3;
+    color: #171018;
+    box-shadow: 0 0 0 2px rgba(255,79,163,.22);
+}
