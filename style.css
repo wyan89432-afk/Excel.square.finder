@@ -545,3 +545,15 @@ td.highlight-red {
 .addition-search-status { margin: 8px 0 0; color: #d5e2f2; font-size: 13px; line-height: 1.5; }
 #additionTable td.addition-search-match { font-weight: 800; box-shadow: inset 0 0 0 2px #263238; }
 #additionTable td.addition-search-multi-match { outline: 2px solid #263238; outline-offset: -2px; }
+
+/* Keep addition search highlight colors vivid even in mobile dark-mode browsers. */
+#additionTable td.addition-search-match {
+    color-scheme: only light !important;
+    forced-color-adjust: none !important;
+    filter: none !important;
+    opacity: 1 !important;
+    color: #000000 !important;
+}
+#additionTable td.addition-search-match:not(.addition-search-multi-match) {
+    background-image: none !important;
+}
