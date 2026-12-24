@@ -199,6 +199,7 @@ function getAdditionPairDigit(firstDigit, secondDigit) {
 
 // Independent search state for the Addition table only.
 let additionSearch = { mode: null, numbers: [] };
+let additionMixEnabled = false;
 const ADDITION_SEARCH_COLORS = ['#FFFF00', '#00FF00', '#FF1744'];
 
 function getAdditionParts(value) {
@@ -211,8 +212,20 @@ function setupAdditionSearch() {
     const input = document.getElementById('additionSearchInput');
     const controls = document.getElementById('additionSearchButtons');
     const clear = document.getElementById('additionSearchClear');
-    if (!input || !controls || !clear || controls.dataset.ready === 'true') return;
+    const mixToggle = document.getElementById('additionMixToggle');
+    if (!input || !controls || !clear || !mixToggle || controls.dataset.ready === 'true') return;
     controls.dataset.ready = 'true';
+    mixToggle.setAttribute('aria-pressed', String(additionMixEnabled));
+    mixToggle.classList.toggle('is-active', additionMixEnabled);
+    mixToggle.addEventListener('click', () => {
+        additionMixEnabled = !additionMixEnabled;
+        mixToggle.setAttribute('aria-pressed', String(additionMixEnabled));
+        mixToggle.classList.toggle('is-active', additionMixEnabled);
+        renderAdditionTable();
+        setAdditionSearchStatus(additionSearch.mode
+            ? (additionMixEnabled ? 'ရောရာ ဖွင့်ထားသည်။ မူလကိုက်ညီမှုများနှင့် ပေါင်းလဒ်တူညီသော Cell များကိုပါ ဖော်ပြထားသည်။' : 'ရောရာ ပိတ်ထားသည်။ မူလကိုက်ညီမှုများကိုသာ ဖော်ပြထားသည်။')
+            : (additionMixEnabled ? 'ရောရာ ဖွင့်ထားသည်။ Search ခလုတ်တစ်ခုကို ရွေးပါ။' : 'ရောရာ ပိတ်ထားသည်။'));
+    });
     controls.querySelectorAll('button[data-addition-mode]').forEach(button => {
         button.addEventListener('click', () => {
             const tokens = input.value.trim().split(/[\s,;]+/).filter(Boolean);
@@ -226,7 +239,15 @@ function setupAdditionSearch() {
             setAdditionSearchStatus(names[additionSearch.mode] + ' ဖြင့် ' + tokens.length + ' ခုကို သီးခြားရှာထားသည်။ အရောင်များ: အဝါ၊ အစိမ်း၊ အနီ။');
         });
     });
-    clear.addEventListener('click', () => { additionSearch = { mode: null, numbers: [] }; input.value = ''; renderAdditionTable(); setAdditionSearchStatus('ရှာဖွေမှုကို ရှင်းလင်းပြီးပါပြီ။'); });
+    clear.addEventListener('click', () => {
+        additionSearch = { mode: null, numbers: [] };
+        additionMixEnabled = false;
+        mixToggle.setAttribute('aria-pressed', 'false');
+        mixToggle.classList.remove('is-active');
+        input.value = '';
+        renderAdditionTable();
+        setAdditionSearchStatus('ရှာဖွေမှုနှင့် ရောရာကို ရှင်းလင်းပြီးပါပြီ။');
+    });
 }
 
 function setAdditionSearchStatus(message) { const status = document.getElementById('additionSearchStatus'); if (status) status.textContent = message; }
@@ -235,7 +256,13 @@ function getAdditionSearchColors(value) {
     const parts = getAdditionParts(value);
     if (!parts || !additionSearch.mode || !additionSearch.numbers.length) return [];
     const keys = additionSearch.mode === 'frontBack' ? ['front', 'back'] : additionSearch.mode === 'frontGap' ? ['front', 'gap'] : additionSearch.mode === 'backGap' ? ['back', 'gap'] : ['front', 'back', 'gap'];
-    return additionSearch.numbers.filter(item => keys.every(key => parts[key] === item.parts[key])).map(item => item.color);
+    return additionSearch.numbers.filter(item => {
+        const exactMatch = keys.every(key => parts[key] === item.parts[key]);
+        if (exactMatch || !additionMixEnabled) return exactMatch;
+        const targetSum = keys.reduce((sum, key) => sum + Number(item.parts[key]), 0) % 10;
+        const cellSum = keys.reduce((sum, key) => sum + Number(parts[key]), 0) % 10;
+        return cellSum === targetSum;
+    }).map(item => item.color);
 }
 function renderAdditionTable() {
     const wrapper = document.getElementById('additionTableWrapper');
