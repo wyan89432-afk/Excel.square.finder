@@ -4,6 +4,8 @@ let headers = [...TABLE_HEADERS];
 let searchResults = null;
 let activeColorSearch = null;
 let selectedColorFilters = [];
+let colorMapNumberSearch = { entries: [] };
+const COLOR_MAP_NUMBER_HIGHLIGHT_COLORS = ['#FFFF00', '#00FF00', '#FF0000'];
 let sourceRowLabels = [];
 let zoomLevels = { table1: 1, additionTable: 1, table2: 1, table3: 1, table4: 1, table5: 1, table6: 1, bkBreak: 1 };
 
@@ -17,6 +19,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     renderColorMapTable();
     setupZoom();
     setupAdditionSearch();
+    setupColorMapNumberSearch();
     const searchInput = document.getElementById('searchInput');
     document.querySelectorAll('.color-palette [data-map-type]').forEach((button) => {
         button.addEventListener('click', () => togglePaletteColor(button));
@@ -370,62 +373,226 @@ function renderColorMapTable() {
     const wrapper = document.getElementById('colorMapWrapper');
     if (!wrapper) return;
 
-    const matchingNumbers = activeColorSearch ? new Set(activeColorSearch.numbers) : null;
+    const paletteMatchingNumbers = activeColorSearch ? new Set(activeColorSearch.numbers) : null;
     if (activeColorSearch) activeColorSearch.foundCells = [];
+    const numberSearchEntries = colorMapNumberSearch.entries || [];
+    numberSearchEntries.forEach(entry => { entry.foundCells = 0; });
+
     const table = document.createElement('table');
     const thead = document.createElement('thead');
     const hr = document.createElement('tr');
     const corner = document.createElement('th');
-    corner.textContent = '0'; corner.className = 'row-number'; hr.appendChild(corner);
-    headers.forEach(h => { const th=document.createElement('th'); th.textContent=h; hr.appendChild(th); });
-    thead.appendChild(hr); table.appendChild(thead);
+    corner.textContent = '0';
+    corner.className = 'row-number';
+    hr.appendChild(corner);
+    headers.forEach(h => {
+        const th = document.createElement('th');
+        th.textContent = h;
+        hr.appendChild(th);
+    });
+    thead.appendChild(hr);
+    table.appendChild(thead);
 
     const tbody = document.createElement('tbody');
-    let foundCellCount = 0;
-    tableData.forEach((row,ri)=>{
-      const tr=document.createElement('tr');
-      const n=document.createElement('td');
-      n.className='row-number';
-      n.textContent=getRowLabel(ri);
-      tr.appendChild(n);
+    let paletteFoundCellCount = 0;
+    tableData.forEach((row, ri) => {
+        const tr = document.createElement('tr');
+        const rowNumber = document.createElement('td');
+        rowNumber.className = 'row-number';
+        rowNumber.textContent = getRowLabel(ri);
+        tr.appendChild(rowNumber);
 
-      row.forEach((v,ci)=>{
-        const td=document.createElement('td');
-        td.textContent=v;
-        if (activeColorSearch) {
-          const value = String(v).trim();
-          const normalizedValue = /^\d{1,3}$/.test(value) ? value.padStart(3, '0') : value;
-          if (matchingNumbers.has(normalizedValue)) {
-            td.style.backgroundColor = activeColorSearch.hexColor;
-            td.style.color = getReadableTextColor(activeColorSearch.hexColor);
-            td.style.fontWeight = 'bold';
-            td.style.border = '2px solid ' + activeColorSearch.hexColor;
-            td.title = normalizedValue + ' — ' + activeColorSearch.label;
-            activeColorSearch.foundCells.push({
-              number: normalizedValue,
-              row: getRowLabel(ri),
-              column: String(headers[ci] ?? ''),
-              headerColor: '#375a7f'
+        row.forEach((value, ci) => {
+            const td = document.createElement('td');
+            td.textContent = value;
+            const cellValue = String(value).trim();
+            const normalizedValue = /^\d{1,3}$/.test(cellValue) ? cellValue.padStart(3, '0') : cellValue;
+            const highlights = [];
+
+            if (activeColorSearch && paletteMatchingNumbers.has(normalizedValue)) {
+                highlights.push({
+                    color: activeColorSearch.hexColor,
+                    label: activeColorSearch.label
+                });
+                activeColorSearch.foundCells.push({
+                    number: normalizedValue,
+                    row: getRowLabel(ri),
+                    column: String(headers[ci] ?? ''),
+                    headerColor: '#375a7f'
+                });
+                paletteFoundCellCount++;
+            }
+
+            numberSearchEntries.forEach(entry => {
+                if (entry.matchSet && entry.matchSet.has(normalizedValue)) {
+                    highlights.push({
+                        color: entry.hexColor,
+                        label: entry.number + ' exact color pattern'
+                    });
+                    entry.foundCells++;
+                }
             });
-            foundCellCount++;
-          }
-        }
-        tr.appendChild(td);
-      });
-      tbody.appendChild(tr);
+
+            if (highlights.length === 1) {
+                td.style.setProperty('background-color', highlights[0].color, 'important');
+                td.style.setProperty('background-image', 'none', 'important');
+                td.style.setProperty('color', getReadableTextColor(highlights[0].color), 'important');
+                td.style.setProperty('border', '2px solid ' + highlights[0].color, 'important');
+                td.style.setProperty('color-scheme', 'only light');
+                td.style.setProperty('forced-color-adjust', 'none');
+                td.style.setProperty('filter', 'none');
+                td.style.setProperty('opacity', '1');
+            } else if (highlights.length > 1) {
+                const stops = highlights.map((item, index) => {
+                    const from = (index / highlights.length) * 100;
+                    const to = ((index + 1) / highlights.length) * 100;
+                    return item.color + ' ' + from + '% ' + to + '%';
+                }).join(', ');
+                td.style.setProperty('background-color', '#FFFFFF', 'important');
+                td.style.setProperty('background-image', 'linear-gradient(135deg, ' + stops + ')', 'important');
+                td.style.setProperty('color', '#000000', 'important');
+                td.style.setProperty('border', '2px solid #222222', 'important');
+                td.style.setProperty('color-scheme', 'only light');
+                td.style.setProperty('forced-color-adjust', 'none');
+                td.style.setProperty('filter', 'none');
+                td.style.setProperty('opacity', '1');
+            }
+
+            if (highlights.length) {
+                td.style.fontWeight = 'bold';
+                td.title = normalizedValue + ' — ' + highlights.map(item => item.label).join(' | ');
+            }
+            tr.appendChild(td);
+        });
+        tbody.appendChild(tr);
     });
     table.appendChild(tbody);
 
     renderColorSummary();
+    const infoBlocks = [];
     if (activeColorSearch) {
-      const info = document.createElement('div');
-      info.className = 'color-search-info';
-      info.textContent = activeColorSearch.label + ' | Matching numbers: ' +
-        activeColorSearch.numbers.length + ' | Found in Color map table: ' + foundCellCount + ' cells';
-      wrapper.replaceChildren(info, table);
-    } else {
-      wrapper.replaceChildren(table);
+        const paletteInfo = document.createElement('div');
+        paletteInfo.className = 'color-search-info';
+        paletteInfo.textContent = activeColorSearch.label + ' | Matching numbers: ' +
+            activeColorSearch.numbers.length + ' | Found in Color map table: ' +
+            paletteFoundCellCount + ' cells';
+        infoBlocks.push(paletteInfo);
     }
+    if (numberSearchEntries.length) {
+        const numberInfo = document.createElement('div');
+        numberInfo.className = 'color-search-info color-map-number-info';
+        numberInfo.textContent = numberSearchEntries.map(entry => {
+            const colorText = entry.colorDescription || 'Color data မရှိပါ';
+            return entry.number + ' [' + colorText + '] → ' +
+                entry.matches.length + ' matching numbers / ' + entry.foundCells + ' cells';
+        }).join('  |  ');
+        infoBlocks.push(numberInfo);
+    }
+    wrapper.replaceChildren(...infoBlocks, table);
+}
+
+function getColorMapExactMatches(referenceNumber) {
+    const target = getColorDrivingPattern(Number(referenceNumber));
+    const shapeOrders = COLOR_DRIVING_ORDERS;
+    const shapeLabels = { diamond: 'Diamond', star: 'Star', vertical: 'Stick' };
+    const descriptions = Object.keys(shapeOrders).map(shape => {
+        const colors = shapeOrders[shape].filter((_, index) =>
+            (target[shape] & (1 << index)) !== 0
+        );
+        return shapeLabels[shape] + ': ' + (colors.length ? colors.join('/') : '—');
+    });
+    const hasColorData = Object.keys(target).some(shape => target[shape] !== 0);
+    if (!hasColorData) {
+        return { matches: [], colorDescription: descriptions.join(' · '), hasColorData: false };
+    }
+
+    const matches = [];
+    for (let number = 0; number <= 999; number++) {
+        const pattern = getColorDrivingPattern(number);
+        if (pattern.diamond === target.diamond &&
+            pattern.star === target.star &&
+            pattern.vertical === target.vertical) {
+            matches.push(String(number).padStart(3, '0'));
+        }
+    }
+    return {
+        matches,
+        colorDescription: descriptions.join(' · '),
+        hasColorData: true
+    };
+}
+
+function parseColorMapNumberSearchInput(value) {
+    const raw = String(value ?? '').trim();
+    if (!raw) return { error: 'ဂဏန်း ၃ လုံးပါ Number ၁ ခုမှ ၃ ခုအထိ ထည့်ပါ။' };
+
+    let tokens = raw.split(/[\s,;]+/).filter(Boolean);
+    if (tokens.length === 1 && /^\d{6}$|^\d{9}$/.test(tokens[0])) {
+        tokens = tokens[0].match(/\d{3}/g) || [];
+    }
+    if (tokens.length < 1 || tokens.length > 3 || tokens.some(token => !/^\d{3}$/.test(token))) {
+        return { error: 'ဂဏန်း ၃ လုံးပါ Number ကို ၁ ခုမှ ၃ ခုအထိ ထည့်ပါ။ ဥပမာ 895, 123, 456' };
+    }
+    return { numbers: tokens };
+}
+
+function setupColorMapNumberSearch() {
+    const input = document.getElementById('colorMapNumberSearchInput');
+    const searchButton = document.getElementById('colorMapNumberSearchButton');
+    const clearButton = document.getElementById('colorMapNumberSearchClear');
+    if (!input || !searchButton || !clearButton || input.dataset.ready === 'true') return;
+    input.dataset.ready = 'true';
+
+    searchButton.addEventListener('click', performColorMapNumberSearch);
+    input.addEventListener('keydown', event => {
+        if (event.key === 'Enter') {
+            event.preventDefault();
+            performColorMapNumberSearch();
+        }
+    });
+    clearButton.addEventListener('click', () => {
+        input.value = '';
+        colorMapNumberSearch = { entries: [] };
+        setColorMapNumberSearchStatus('');
+        renderColorMapTable();
+    });
+}
+
+function setColorMapNumberSearchStatus(message) {
+    const status = document.getElementById('colorMapNumberSearchStatus');
+    if (status) status.textContent = message;
+}
+
+function performColorMapNumberSearch() {
+    const input = document.getElementById('colorMapNumberSearchInput');
+    if (!input) return;
+    const parsed = parseColorMapNumberSearchInput(input.value);
+    if (parsed.error) {
+        setColorMapNumberSearchStatus(parsed.error);
+        return;
+    }
+
+    colorMapNumberSearch = {
+        entries: parsed.numbers.map((number, index) => {
+            const result = getColorMapExactMatches(number);
+            return {
+                number,
+                matches: result.matches,
+                matchSet: new Set(result.matches),
+                colorDescription: result.colorDescription,
+                hasColorData: result.hasColorData,
+                hexColor: COLOR_MAP_NUMBER_HIGHLIGHT_COLORS[index],
+                foundCells: 0
+            };
+        })
+    };
+    const noColorNumbers = colorMapNumberSearch.entries
+        .filter(entry => !entry.hasColorData)
+        .map(entry => entry.number);
+    setColorMapNumberSearchStatus(noColorNumbers.length
+        ? 'Color data မရှိသော Number: ' + noColorNumbers.join(', ') + '။'
+        : 'ရှာဖွေမှု ပြီးပါပြီ။ Pair အစဉ်လိုက် အဝါ၊ အစိမ်း၊ အနီဖြင့် ဖော်ပြထားသည်။');
+    renderColorMapTable();
 }
 
 function editCell(ri, ci, td) {
@@ -488,9 +655,6 @@ function togglePaletteColor(button) {
             (button.dataset.mapType === 'diamond' ? 'Diamond' :
              button.dataset.mapType === 'star' ? 'Star' : 'Vertical')
     };
-    const existingIndex = selectedColorFilters.findIndex(item =>
-        item.shape === selection.shape && item.colorName === selection.colorName
-    );
     // Every palette tap adds a separate selection token, including duplicates.
     // This lets users select the same color/shape more than once.
     selectedColorFilters.push(selection);
