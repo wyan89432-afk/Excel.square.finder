@@ -304,13 +304,21 @@ function renderAdditionTable() {
                 const front = getAdditionPairDigit(digits[0], digits[1]);
                 const back = getAdditionPairDigit(digits[1], digits[2]);
                 const gap = getAdditionPairDigit(digits[0], digits[2]);
+                const pinkKeys = additionSearch.mode === 'frontBack' ? ['front', 'back'] :
+                    additionSearch.mode === 'frontGap' ? ['front', 'gap'] :
+                    additionSearch.mode === 'backGap' ? ['back', 'gap'] :
+                    additionSearch.mode === 'all' ? ['front', 'back', 'gap'] : [];
+                const isSearchMatch = matchColors.length > 0;
                 [
-                    'ရှေ့ ' + front,
-                    'နောက် ' + back,
-                    'ဂွ ' + gap
-                ].forEach(label => {
+                    { key: 'front', label: 'ရှေ့ ' + front },
+                    { key: 'back', label: 'နောက် ' + back },
+                    { key: 'gap', label: 'ဂွ ' + gap }
+                ].forEach(item => {
                     const line = document.createElement('span');
-                    line.textContent = label;
+                    line.textContent = item.label;
+                    if (isSearchMatch && pinkKeys.includes(item.key)) {
+                        line.classList.add('addition-search-pink-label');
+                    }
                     td.appendChild(line);
                 });
 
