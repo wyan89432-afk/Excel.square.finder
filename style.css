@@ -525,3 +525,11 @@ td.highlight-red {
 #additionTable td.addition-cell span {
     display: block;
 }
+
+
+#additionTable td.addition-cell .addition-source-number {
+    margin-top: 3px;
+    padding-top: 3px;
+    border-top: 1px solid #999;
+    font-weight: 700;
+}
