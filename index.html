@@ -66,6 +66,19 @@
         <section class="table-section" id="additionTableSection">
             <h2>ပေါင်းခြင်း</h2>
             <p class="table-desc">Fixed Table ရှိ ဂဏန်း ၃ လုံးကို ရှေ့၊ နောက်၊ ဂွ ဟူ၍ နှစ်လုံးစီပေါင်းပြီး နောက်ဆုံးတစ်လုံးသာ ပြသသည်။</p>
+            <div class="addition-search-panel">
+                <label for="additionSearchInput">သီးသန့် Search (Number ၁ ခုမှ ၃ ခုအထိ)</label>
+                <textarea id="additionSearchInput" rows="1" placeholder="234, 567, 891"></textarea>
+                <div id="additionSearchButtons" class="addition-search-buttons">
+                    <button type="button" data-addition-mode="frontBack">ရှေ့ + နောက်ပေါင်း</button>
+                    <button type="button" data-addition-mode="frontGap">ရှေ့ + ဂွပေါင်း</button>
+                    <button type="button" data-addition-mode="backGap">နောက် + ဂွပေါင်း</button>
+                    <button type="button" data-addition-mode="all">ရှေ့ + နောက် + ဂွပေါင်း</button>
+                    <button type="button" id="additionSearchClear" class="addition-search-clear">Clear</button>
+                </div>
+                <div class="addition-search-legend"><span>🟡 ပထမ Number</span><span>💚 ဒုတိယ Number</span><span>❤️ တတိယ Number</span></div>
+                <p id="additionSearchStatus" class="addition-search-status" aria-live="polite">Number ၁ ခုမှ ၃ ခုအထိ Paste လုပ်ပြီး အောက်က ခလုတ်တစ်ခုကို နှိပ်ပါ။</p>
+            </div>
             <div class="table-controls">
                 <div class="zoom-controls">
                     <button onclick="zoomOut('additionTable')">−</button>
@@ -189,6 +202,6 @@
     <script src="data.js"></script>
     <script src="break-table.js?v=bk-special-search-3"></script>
     <script src="color-map.js?v=multi-color-7"></script>
-    <script src="app.js?v=addition-table-2"></script>
+    <script src="app.js?v=addition-search-1"></script>
 </body>
 </html>
