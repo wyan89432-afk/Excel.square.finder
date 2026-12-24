@@ -16,6 +16,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     renderBkBreakTable();
     renderColorMapTable();
     setupZoom();
+    setupAdditionSearch();
     const searchInput = document.getElementById('searchInput');
     document.querySelectorAll('.color-palette [data-map-type]').forEach((button) => {
         button.addEventListener('click', () => togglePaletteColor(button));
@@ -196,6 +197,46 @@ function getAdditionPairDigit(firstDigit, secondDigit) {
     return String((Number(firstDigit) + Number(secondDigit)) % 10);
 }
 
+// Independent search state for the Addition table only.
+let additionSearch = { mode: null, numbers: [] };
+const ADDITION_SEARCH_COLORS = ['#ffe36e', '#55d98b', '#ff626b'];
+
+function getAdditionParts(value) {
+    const digits = String(value ?? '').trim();
+    if (!/^\d{3}$/.test(digits)) return null;
+    return { front: getAdditionPairDigit(digits[0], digits[1]), back: getAdditionPairDigit(digits[1], digits[2]), gap: getAdditionPairDigit(digits[0], digits[2]) };
+}
+
+function setupAdditionSearch() {
+    const input = document.getElementById('additionSearchInput');
+    const controls = document.getElementById('additionSearchButtons');
+    const clear = document.getElementById('additionSearchClear');
+    if (!input || !controls || !clear || controls.dataset.ready === 'true') return;
+    controls.dataset.ready = 'true';
+    controls.querySelectorAll('button[data-addition-mode]').forEach(button => {
+        button.addEventListener('click', () => {
+            const tokens = input.value.trim().split(/[\s,;]+/).filter(Boolean);
+            if (!tokens.length || tokens.length > 3 || tokens.some(token => !/^\d{3}$/.test(token))) {
+                setAdditionSearchStatus('ဂဏန်း ၃ လုံးပါ Number ကို ၁ ခုမှ ၃ ခုအထိသာ ထည့်ပါ။ ဥပမာ 234, 567, 891');
+                return;
+            }
+            additionSearch = { mode: button.dataset.additionMode, numbers: tokens.map((number, index) => ({ number, parts: getAdditionParts(number), color: ADDITION_SEARCH_COLORS[index] })) };
+            renderAdditionTable();
+            const names = { frontBack: 'ရှေ့ + နောက်', frontGap: 'ရှေ့ + ဂွ', backGap: 'နောက် + ဂွ', all: 'ရှေ့ + နောက် + ဂွ' };
+            setAdditionSearchStatus(names[additionSearch.mode] + ' ဖြင့် ' + tokens.length + ' ခုကို သီးခြားရှာထားသည်။ အရောင်များ: အဝါ၊ အစိမ်း၊ အနီ။');
+        });
+    });
+    clear.addEventListener('click', () => { additionSearch = { mode: null, numbers: [] }; input.value = ''; renderAdditionTable(); setAdditionSearchStatus('ရှာဖွေမှုကို ရှင်းလင်းပြီးပါပြီ။'); });
+}
+
+function setAdditionSearchStatus(message) { const status = document.getElementById('additionSearchStatus'); if (status) status.textContent = message; }
+
+function getAdditionSearchColors(value) {
+    const parts = getAdditionParts(value);
+    if (!parts || !additionSearch.mode || !additionSearch.numbers.length) return [];
+    const keys = additionSearch.mode === 'frontBack' ? ['front', 'back'] : additionSearch.mode === 'frontGap' ? ['front', 'gap'] : additionSearch.mode === 'backGap' ? ['back', 'gap'] : ['front', 'back', 'gap'];
+    return additionSearch.numbers.filter(item => keys.every(key => parts[key] === item.parts[key])).map(item => item.color);
+}
 function renderAdditionTable() {
     const wrapper = document.getElementById('additionTableWrapper');
     if (!wrapper || typeof tableData === 'undefined' || typeof headers === 'undefined') return;
@@ -230,6 +271,22 @@ function renderAdditionTable() {
         row.forEach(value => {
             const td = document.createElement('td');
             td.className = 'addition-cell';
+            const matchColors = getAdditionSearchColors(value);
+            if (matchColors.length === 1) {
+                td.style.setProperty('background', matchColors[0], 'important');
+                td.style.setProperty('color', '#17202a', 'important');
+                td.classList.add('addition-search-match');
+            } else if (matchColors.length > 1) {
+                const stops = matchColors.map((color, index) => {
+                    const start = (index / matchColors.length) * 100;
+                    const end = ((index + 1) / matchColors.length) * 100;
+                    return color + ' ' + start + '% ' + end + '%';
+                }).join(', ');
+                td.style.setProperty('background', 'linear-gradient(135deg, ' + stops + ')', 'important');
+                td.style.setProperty('color', '#17202a', 'important');
+                td.classList.add('addition-search-match', 'addition-search-multi-match');
+                td.title = 'Number များစွာ၏ အရောင် ကိုက်ညီမှု';
+            }
             const digits = String(value ?? '').trim();
             if (/^\d{3}$/.test(digits)) {
                 const front = getAdditionPairDigit(digits[0], digits[1]);
