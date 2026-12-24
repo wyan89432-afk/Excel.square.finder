@@ -29,8 +29,60 @@ const COLOR_DRIVING_ORDERS = {
   vertical: ["Yellow", "Green", "Red", "Blue", "Pink", "Royal Purple", "Brown", "Cyan/Turquoise"]
 };
 
+// Front-zero is the default. The Color Map toggle switches this to back/trailing-zero.
+let colorDrivingZeroMode = 'front';
+
+function getZeroGap(firstDigit, secondDigit) {
+  const first = Number(firstDigit);
+  const second = Number(secondDigit);
+  if (first === 0 && second !== 0) return second - 1;
+  if (first !== 0 && second === 0) return 9 - first;
+  if (first === second) return 0;
+  return Math.abs(first - second) - 1;
+}
+
+function getZeroGapColorMask(gap) {
+  return gap >= 1 && gap <= 8 ? (1 << (gap - 1)) : 0;
+}
+
+function getZeroColorDrivingPattern(digits) {
+  const values = digits.split('').map(Number);
+  const nonZero = values.filter(value => value !== 0);
+  if (!nonZero.length) return { diamond: 0, star: 0, vertical: 0 };
+
+  const firstNonZero = nonZero[0];
+  const lastNonZero = nonZero[nonZero.length - 1];
+  const isBackMode = colorDrivingZeroMode === 'back';
+  const zeroPairGap = isBackMode
+    ? getZeroGap(lastNonZero, 0)
+    : getZeroGap(0, firstNonZero);
+  const nonZeroPairGap = getZeroGap(firstNonZero, lastNonZero);
+  const stickGap = isBackMode
+    ? getZeroGap(firstNonZero, 0)
+    : getZeroGap(0, lastNonZero);
+
+  const sorted = [...values].sort((left, right) => left - right);
+  const hasThreeConsecutive = sorted[0] + 1 === sorted[1] &&
+    sorted[1] + 1 === sorted[2];
+  const hasTwoConsecutive = values.some((value, index) =>
+    values.some((other, otherIndex) => index !== otherIndex && Math.abs(value - other) === 1)
+  );
+
+  return {
+    diamond: getZeroGapColorMask(zeroPairGap) | getZeroGapColorMask(nonZeroPairGap),
+    star: hasThreeConsecutive ? (1 << 2) : hasTwoConsecutive ? (1 << 0) : 0,
+    vertical: getZeroGapColorMask(stickGap)
+  };
+}
+
 function getColorDrivingPattern(number) {
-  const bitPosition = number * 6;
+  const numericNumber = Number(number);
+  if (Number.isInteger(numericNumber) && numericNumber >= 0 && numericNumber <= 999) {
+    const digits = String(numericNumber).padStart(3, '0');
+    if (digits.includes('0')) return getZeroColorDrivingPattern(digits);
+  }
+
+  const bitPosition = numericNumber * 6;
   const bytePosition = COLOR_DRIVING_INDEX_OFFSET + (bitPosition >> 3);
   const shift = bitPosition & 7;
   const lowByte = COLOR_DRIVING_RAW.charCodeAt(bytePosition);

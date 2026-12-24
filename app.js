@@ -20,6 +20,7 @@ document.addEventListener('DOMContentLoaded', async () => {
     setupZoom();
     setupAdditionSearch();
     setupColorMapNumberSearch();
+    setupColorMapZeroModeToggle();
     const searchInput = document.getElementById('searchInput');
     document.querySelectorAll('.color-palette [data-map-type]').forEach((button) => {
         button.addEventListener('click', () => togglePaletteColor(button));
@@ -554,6 +555,53 @@ function setupColorMapNumberSearch() {
         input.value = '';
         colorMapNumberSearch = { entries: [] };
         setColorMapNumberSearchStatus('');
+        renderColorMapTable();
+    });
+}
+
+function setupColorMapZeroModeToggle() {
+    const button = document.getElementById('colorMapZeroModeToggle');
+    if (!button || button.dataset.ready === 'true') return;
+    button.dataset.ready = 'true';
+
+    const updateLabel = () => {
+        const isBackMode = colorDrivingZeroMode === 'back';
+        button.textContent = 'နောက် 0: ' + (isBackMode ? 'ON' : 'OFF');
+        button.setAttribute('aria-pressed', isBackMode ? 'true' : 'false');
+        button.classList.toggle('is-active', isBackMode);
+    };
+    updateLabel();
+
+    button.addEventListener('click', () => {
+        colorDrivingZeroMode = colorDrivingZeroMode === 'back' ? 'front' : 'back';
+        updateLabel();
+
+        if (activeColorSearch) {
+            const selections = activeColorSearch.selections || selectedColorFilters;
+            activeColorSearch.numbers = getColorDrivingMatches(selections);
+        }
+
+        colorMapNumberSearch.entries = (colorMapNumberSearch.entries || []).map(entry => {
+            const result = getColorMapExactMatches(entry.number);
+            return {
+                ...entry,
+                matches: result.matches,
+                matchSet: new Set(result.matches),
+                colorDescription: result.colorDescription,
+                hasColorData: result.hasColorData,
+                foundCells: 0
+            };
+        });
+
+        if (colorMapNumberSearch.entries.length) {
+            const missing = colorMapNumberSearch.entries
+                .filter(entry => !entry.hasColorData)
+                .map(entry => entry.number);
+            setColorMapNumberSearchStatus(
+                'Mode ပြောင်းပြီး ပြန်တွက်ထားသည်။ ' +
+                (missing.length ? 'Color data မရှိသော Number: ' + missing.join(', ') + '။' : '')
+            );
+        }
         renderColorMapTable();
     });
 }

@@ -668,3 +668,21 @@ td.highlight-red {
     border-left: 4px solid #00d4ff;
     line-height: 1.55;
 }
+
+
+/* Color Map front-zero / back-zero mode toggle. */
+.color-map-zero-mode-toggle {
+    margin: 0 0 10px;
+    padding: 9px 15px;
+    border: 2px solid #00d4ff;
+    border-radius: 6px;
+    background: #0f3460;
+    color: #fff;
+    font-weight: 800;
+    cursor: pointer;
+}
+.color-map-zero-mode-toggle.is-active {
+    border-color: #FF4FA3;
+    background: #FF4FA3;
+    color: #171018;
+}
