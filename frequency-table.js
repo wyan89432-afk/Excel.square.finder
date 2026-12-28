@@ -150,55 +150,45 @@
         return found;
     }
 
-    // Front-sum scans forward through columns: finish the selected column
-    // from the selected row upward, then continue at the same row in the next
-    // column, stopping at the final available column (e.g. column 69).
-    function getFrontSumPositionForGap(startColumn, startRowOneBased, gap) {
-        const columnOffset = Math.floor(gap / startRowOneBased);
-        const rowOffset = gap % startRowOneBased;
-        const column = startColumn + columnOffset;
-        const rowOneBased = startRowOneBased - rowOffset;
-
-        if (column < 0 || column >= headers.length ||
-            rowOneBased < 1 || rowOneBased > tableData.length) return null;
-
-        return { row: rowOneBased - 1, column };
-    }
-
     // Front-sum compares the hundred/ten pair, ignoring the unit digit.
     // Mix OFF accepts the exact pair in either order; Mix ON accepts any
     // hundred/ten pair whose sum equals the selected pair's sum.
     function findFrontSumGroups(startColumn, startRow, startValue, mixEnabled) {
-        const startPair = startValue.slice(0, 2);
-        const reversePair = startPair[1] + startPair[0];
-        const targetSum = Number(startPair[0]) + Number(startPair[1]);
+        // Match the proven Gu grouping/traversal pattern exactly.
+        // Front-sum uses Hundred + Ten; Unit is deliberately ignored.
+        const startHundred = Number(startValue[0]);
+        const startTen = Number(startValue[1]);
+        const targetSum = startHundred + startTen;
 
         const matches = value => {
-            if (!/^\d{3}$/.test(value)) return false;
+            if (!/^\\d{3}$/.test(value)) return false;
+            const hundred = Number(value[0]);
+            const ten = Number(value[1]);
 
-            // Mix OFF: only the selected first-two-digit pair or its reverse.
-            // Example: start 234 accepts 23x and 32x, regardless of the last digit.
-            if (!mixEnabled) {
-                const candidatePair = value.slice(0, 2);
-                return candidatePair === startPair || candidatePair === reversePair;
+            if (mixEnabled) {
+                return hundred + ten === targetSum;
             }
 
-            // Mix ON: any first-two-digit pair with the same digit sum.
-            return Number(value[0]) + Number(value[1]) === targetSum;
+            // Mix OFF: exact unordered Hundred/Ten pair.
+            return (hundred === startHundred && ten === startTen) ||
+                (hundred === startTen && ten === startHundred);
         };
+
         const found = [];
         const startPosition = { row: startRow - 1, column: startColumn };
 
+        // Same gap sequence as Gu: every gap is measured from the
+        // original selected cell, checking 1x, 2x, and optionally 3x.
         for (let gap = 1; ; gap++) {
-            const first = getFrontSumPositionForGap(startColumn, startRow, gap);
-            const second = getFrontSumPositionForGap(startColumn, startRow, gap * 2);
+            const first = getPositionForGap(startColumn, startRow, gap);
+            const second = getPositionForGap(startColumn, startRow, gap * 2);
             if (!first || !second) break;
 
             const basePositions = [startPosition, first, second];
             if (!basePositions.every(position => matches(getCellValue(position)))) continue;
 
             const positions = basePositions.slice();
-            const fourth = getFrontSumPositionForGap(startColumn, startRow, gap * 3);
+            const fourth = getPositionForGap(startColumn, startRow, gap * 3);
             if (fourth && matches(getCellValue(fourth))) positions.push(fourth);
 
             const colorIndex = found.length % GROUP_COLORS.length;
@@ -212,7 +202,6 @@
         }
         return found;
     }
-
 
     function renderFrequencyTable() {
         const el = getElements();
@@ -395,7 +384,6 @@
         if (el.frontRun) el.frontRun.classList.remove('is-active');
         if (el.backRun) el.backRun.classList.remove('is-active');
         if (el.middleRun) el.middleRun.classList.remove('is-active');
-        if (el.guRun) el.guRun.classList.remove('is-active');
         if (el.guRun) el.guRun.classList.remove('is-active');
         if (el.frontSumRun) el.frontSumRun.classList.add('is-active');
         renderFrequencyTable();
