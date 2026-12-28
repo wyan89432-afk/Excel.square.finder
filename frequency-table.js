@@ -150,6 +150,21 @@
         return found;
     }
 
+    // Front-sum scans forward through columns: finish the selected column
+    // from the selected row upward, then continue at the same row in the next
+    // column, stopping at the final available column (e.g. column 69).
+    function getFrontSumPositionForGap(startColumn, startRowOneBased, gap) {
+        const columnOffset = Math.floor(gap / startRowOneBased);
+        const rowOffset = gap % startRowOneBased;
+        const column = startColumn + columnOffset;
+        const rowOneBased = startRowOneBased - rowOffset;
+
+        if (column < 0 || column >= headers.length ||
+            rowOneBased < 1 || rowOneBased > tableData.length) return null;
+
+        return { row: rowOneBased - 1, column };
+    }
+
     // Front-sum compares the hundred/ten pair, ignoring the unit digit.
     // Mix OFF accepts the exact pair in either order; Mix ON accepts any
     // hundred/ten pair whose sum equals the selected pair's sum.
@@ -172,15 +187,15 @@
         const startPosition = { row: startRow - 1, column: startColumn };
 
         for (let gap = 1; ; gap++) {
-            const first = getPositionForGap(startColumn, startRow, gap);
-            const second = getPositionForGap(startColumn, startRow, gap * 2);
+            const first = getFrontSumPositionForGap(startColumn, startRow, gap);
+            const second = getFrontSumPositionForGap(startColumn, startRow, gap * 2);
             if (!first || !second) break;
 
             const basePositions = [startPosition, first, second];
             if (!basePositions.every(position => matches(getCellValue(position)))) continue;
 
             const positions = basePositions.slice();
-            const fourth = getPositionForGap(startColumn, startRow, gap * 3);
+            const fourth = getFrontSumPositionForGap(startColumn, startRow, gap * 3);
             if (fourth && matches(getCellValue(fourth))) positions.push(fourth);
 
             const colorIndex = found.length % GROUP_COLORS.length;
