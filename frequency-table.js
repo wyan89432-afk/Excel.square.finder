@@ -98,7 +98,7 @@
     }
 
     // Gu matches the unordered hundred/unit pair. With Mix enabled,
-    // any ordered pair whose digit sum ends in the same digit is accepted.
+    // any ordered pair whose exact digit sum matches is accepted.
     function findGuGroups(startColumn, startRow, startValue, mixEnabled) {
         const startPair = [Number(startValue[0]), Number(startValue[2])];
         const targetSum = startPair[0] + startPair[1];
@@ -246,7 +246,7 @@
         const startColumn = Number(el.column.value);
         const startRowIndex = Number(el.row.value);
         const startValue = String(tableData[startRowIndex]?.[startColumn] ?? '').trim();
-        if (!/^\\d{3}$/.test(startValue)) {
+        if (!/^\d{3}$/.test(startValue)) {
             activeSearch = null;
             groups = [];
             if (el.status) el.status.textContent = 'ရွေးထားသော စမှတ် Cell တွင် ဂဏန်း ၃ လုံး မရှိပါ။';
