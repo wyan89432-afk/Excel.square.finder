@@ -97,30 +97,46 @@
         return found;
     }
 
-    // Gu matches the unordered hundred/unit pair. With Mix enabled,
-    // any ordered pair whose exact digit sum matches is accepted.
+    // Gu always follows the same gap positions as the front search.
+    // Mix OFF: compare only the selected start's hundred/unit pair in either
+    // order; the tens digit is deliberately ignored. Mix ON: compare sums.
     function findGuGroups(startColumn, startRow, startValue, mixEnabled) {
-        const startPair = [Number(startValue[0]), Number(startValue[2])];
-        const targetSum = startPair[0] + startPair[1];
+        const startHundred = Number(startValue[0]);
+        const startUnit = Number(startValue[2]);
+        const targetSum = startHundred + startUnit;
+
         const matches = value => {
             if (!/^\d{3}$/.test(value)) return false;
             const hundred = Number(value[0]);
             const unit = Number(value[2]);
-            if (mixEnabled) return hundred + unit === targetSum;
-            return (hundred === startPair[0] && unit === startPair[1]) ||
-                (hundred === startPair[1] && unit === startPair[0]);
+
+            if (mixEnabled) {
+                return hundred + unit === targetSum;
+            }
+
+            // Exact unordered pair: e.g. 23 accepts 203, 213, 223...
+            // and 32 accepts 302, 312, 322... regardless of tens digit.
+            return (hundred === startHundred && unit === startUnit) ||
+                (hundred === startUnit && unit === startHundred);
         };
+
         const found = [];
         const startPosition = { row: startRow - 1, column: startColumn };
+
+        // Check every valid gap from the original selected cell. A failed
+        // match at one gap must not prevent checking the next gap.
         for (let gap = 1; ; gap++) {
             const first = getPositionForGap(startColumn, startRow, gap);
             const second = getPositionForGap(startColumn, startRow, gap * 2);
             if (!first || !second) break;
+
             const basePositions = [startPosition, first, second];
             if (!basePositions.every(position => matches(getCellValue(position)))) continue;
+
             const positions = basePositions.slice();
             const fourth = getPositionForGap(startColumn, startRow, gap * 3);
             if (fourth && matches(getCellValue(fourth))) positions.push(fourth);
+
             const colorIndex = found.length % GROUP_COLORS.length;
             found.push({
                 gap,
