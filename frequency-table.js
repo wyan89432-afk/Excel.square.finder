@@ -4,6 +4,7 @@
     const GROUP_COLORS = ['#FFFF00', '#00FF00', '#FF0000'];
     const GROUP_NAMES = ['Yellow', 'Green', 'Red'];
     let groups = [];
+    let activeSearch = null;
     let observer = null;
 
     function getElements() {
@@ -180,6 +181,7 @@
             return;
         }
         const targetDigit = startValue[0];
+        activeSearch = { startColumn, startRowIndex };
         groups = findFrontGroups(startColumn, startRowIndex + 1, targetDigit);
         el.status.textContent = 'စမှတ်: Column ' + headers[startColumn] + ', Row ' + (startRowIndex + 1) +
             ' (' + startValue + ') | ရှေ့ဂဏန်း ' + targetDigit +
@@ -189,6 +191,7 @@
 
     function clearResults() {
         groups = [];
+        activeSearch = null;
         const el = getElements();
         if (el.status) el.status.textContent = 'ရလဒ်ရှင်းလင်းပြီးပါပြီ။ Columns နဲ့ Row ကိုရွေးပြီး ရှေ့ ကိုနှိပ်ပါ။';
         renderFrequencyTable();
@@ -210,8 +213,11 @@
                 const previousColumn = el.column.value;
                 const previousRow = el.row.value;
                 populateSelectors(true);
-                if (previousColumn !== el.column.value || previousRow !== el.row.value) groups = [];
-                if (groups.length) runFrontSearch();
+                if (previousColumn !== el.column.value || previousRow !== el.row.value) {
+                    groups = [];
+                    activeSearch = null;
+                }
+                if (activeSearch) runFrontSearch();
                 else renderFrequencyTable();
             });
             observer.observe(el.source, { childList: true, subtree: true, characterData: true });
