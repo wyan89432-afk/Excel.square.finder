@@ -161,7 +161,7 @@
         const targetSum = startHundred + startTen;
 
         const matches = value => {
-            if (!/^\\d{3}$/.test(value)) return false;
+            if (!/^\d{3}$/.test(value)) return false;
             const hundred = Number(value[0]);
             const ten = Number(value[1]);
 
