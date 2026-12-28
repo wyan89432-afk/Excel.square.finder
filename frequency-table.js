@@ -5,13 +5,13 @@
     const GROUP_NAMES = ['Yellow', 'Green', 'Red'];
     let groups = [];
     let activeSearch = null;
-    let observer = null;
 
     function getElements() {
         return {
             column: document.getElementById('frequencyColumnSelect'),
             row: document.getElementById('frequencyRowSelect'),
-            run: document.getElementById('frequencyFrontButton'),
+            frontRun: document.getElementById('frequencyFrontButton'),
+            backRun: document.getElementById('frequencyBackButton'),
             clear: document.getElementById('frequencyClearButton'),
             content: document.getElementById('frequencyTableContent'),
             status: document.getElementById('frequencyStartInfo'),
@@ -24,18 +24,23 @@
         if (!el.column || !el.row || typeof headers === 'undefined' || typeof tableData === 'undefined') return;
         const oldColumn = preserveValues ? el.column.value : '';
         const oldRow = preserveValues ? el.row.value : '';
+
         el.column.replaceChildren(new Option('Column ရွေးပါ', ''));
         headers.forEach((header, index) => {
             el.column.add(new Option(String(header), String(index)));
         });
+
         el.row.replaceChildren(new Option('Row ရွေးပါ', ''));
         for (let i = 1; i <= tableData.length; i++) {
             el.row.add(new Option(String(i), String(i - 1)));
         }
+
         if (oldColumn !== '' && Number(oldColumn) < headers.length) el.column.value = oldColumn;
         if (oldRow !== '' && Number(oldRow) < tableData.length) el.row.value = oldRow;
     }
 
+    // Gap 1 onwards follows the same row-back / previous-column sequence
+    // already used by the front-digit search.
     function getPositionForGap(startColumn, startRowOneBased, gap) {
         const columnOffset = Math.floor(gap / startRowOneBased);
         const rowOffset = gap % startRowOneBased;
@@ -50,27 +55,41 @@
         return String(tableData[position.row][position.column] ?? '').trim();
     }
 
-    function findFrontGroups(startColumn, startRow, targetDigit) {
+    // A group begins at the selected cell and checks equal-gap positions.
+    // Three matching cells are required; a fourth matching cell is included
+    // when present. Every gap is calculated again from the original start.
+    function findDigitGroups(startColumn, startRow, targetDigit, digitIndex) {
         const found = [];
+        const startPosition = { row: startRow - 1, column: startColumn };
+
         for (let gap = 1; ; gap++) {
             const first = getPositionForGap(startColumn, startRow, gap);
             const second = getPositionForGap(startColumn, startRow, gap * 2);
             if (!first || !second) break;
-            const positions = [
-                { row: startRow - 1, column: startColumn },
-                first,
-                second
-            ];
-            const values = positions.map(getCellValue);
-            if (values.every(value => /^\d{3}$/.test(value) && value[0] === targetDigit)) {
-                found.push({
-                    gap,
-                    positions,
-                    values,
-                    color: GROUP_COLORS[found.length % GROUP_COLORS.length],
-                    colorName: GROUP_NAMES[found.length % GROUP_NAMES.length]
-                });
+
+            const basePositions = [startPosition, first, second];
+            const baseValues = basePositions.map(getCellValue);
+            const baseMatches = baseValues.every(value =>
+                /^\d{3}$/.test(value) && value[digitIndex] === targetDigit
+            );
+            if (!baseMatches) continue;
+
+            const positions = basePositions.slice();
+            const fourth = getPositionForGap(startColumn, startRow, gap * 3);
+            if (fourth) {
+                const fourthValue = getCellValue(fourth);
+                if (/^\d{3}$/.test(fourthValue) && fourthValue[digitIndex] === targetDigit) {
+                    positions.push(fourth);
+                }
             }
+
+            found.push({
+                gap,
+                positions,
+                values: positions.map(getCellValue),
+                color: GROUP_COLORS[found.length % GROUP_COLORS.length],
+                colorName: GROUP_NAMES[found.length % GROUP_NAMES.length]
+            });
         }
         return found;
     }
@@ -79,10 +98,12 @@
         const el = getElements();
         if (!el.content || typeof headers === 'undefined' || typeof tableData === 'undefined') return;
         el.content.replaceChildren();
+
         const inner = document.createElement('div');
         inner.className = 'table-inner';
         const table = document.createElement('table');
         table.className = 'data-table';
+
         const thead = document.createElement('thead');
         const headRow = document.createElement('tr');
         const corner = document.createElement('th');
@@ -104,6 +125,7 @@
             rowLabel.className = 'row-number';
             rowLabel.textContent = typeof getRowLabel === 'function' ? getRowLabel(rowIndex) : String(rowIndex + 1);
             tr.appendChild(rowLabel);
+
             row.forEach((value, columnIndex) => {
                 const td = document.createElement('td');
                 td.textContent = String(value ?? '');
@@ -131,9 +153,14 @@
                     const cell = document.getElementById('frequency-cell-' + position.row + '-' + position.column);
                     if (!cell) return null;
                     const rect = cell.getBoundingClientRect();
-                    return { x: rect.left - innerRect.left + rect.width / 2, y: rect.top - innerRect.top + rect.height / 2, cell };
+                    return {
+                        x: rect.left - innerRect.left + rect.width / 2,
+                        y: rect.top - innerRect.top + rect.height / 2,
+                        cell
+                    };
                 });
                 if (centers.some(point => !point)) return;
+
                 centers.forEach(point => {
                     point.cell.classList.add('frequency-group-cell');
                     if (!point.cell.dataset.frequencyColored) {
@@ -142,6 +169,7 @@
                         point.cell.dataset.frequencyColored = 'true';
                     }
                 });
+
                 for (let i = 0; i < centers.length - 1; i++) {
                     const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
                     line.setAttribute('x1', String(centers[i].x));
@@ -161,34 +189,45 @@
         note.className = 'frequency-result-note';
         if (groups.length) {
             note.textContent = 'တွေ့ရှိသော Group ' + groups.length + ' ခု — ' +
-                groups.map(group => 'Gap ' + group.gap + ' (' + group.colorName + ')').join('၊ ');
+                groups.map(group => 'Gap ' + group.gap + ' / Cell ' + group.positions.length + ' ခု (' + group.colorName + ')').join('၊ ');
         } else {
-            note.textContent = 'ရှာဖွေရလဒ် မရှိသေးပါ။ Columns နဲ့ Row ကိုရွေးပြီး ရှေ့ ကိုနှိပ်ပါ။';
+            note.textContent = 'ရှာဖွေရလဒ် မရှိသေးပါ။ Columns နဲ့ Row ကိုရွေးပြီး ရှေ့ သို့မဟုတ် နောက် ကိုနှိပ်ပါ။';
         }
         el.content.appendChild(note);
     }
 
-    function runFrontSearch() {
+    function runSearch(mode) {
         const el = getElements();
         if (!el.column || !el.row || el.column.value === '' || el.row.value === '') {
-            el.status.textContent = 'စမှတ်အတွက် Columns နဲ့ Row နှစ်ခုလုံးကို ရွေးချယ်ပါ။';
+            if (el.status) el.status.textContent = 'စမှတ်အတွက် Columns နဲ့ Row နှစ်ခုလုံးကို ရွေးချယ်ပါ။';
             return;
         }
+
         const startColumn = Number(el.column.value);
         const startRowIndex = Number(el.row.value);
         const startValue = String(tableData[startRowIndex]?.[startColumn] ?? '').trim();
         if (!/^\d{3}$/.test(startValue)) {
-            el.status.textContent = 'ရွေးထားသော စမှတ် Cell တွင် ဂဏန်း ၃ လုံး မရှိပါ။';
+            activeSearch = null;
             groups = [];
+            if (el.status) el.status.textContent = 'ရွေးထားသော စမှတ် Cell တွင် ဂဏန်း ၃ လုံး မရှိပါ။';
             renderFrequencyTable();
             return;
         }
-        const targetDigit = startValue[0];
-        activeSearch = { startColumn, startRowIndex };
-        groups = findFrontGroups(startColumn, startRowIndex + 1, targetDigit);
-        el.status.textContent = 'စမှတ်: Column ' + headers[startColumn] + ', Row ' + (startRowIndex + 1) +
-            ' (' + startValue + ') | ရှေ့ဂဏန်း ' + targetDigit +
-            ' | Group ' + groups.length + ' ခု တွေ့ရှိသည်။ Gap တစ်ခုစီကို မူလစမှတ်မှ ပြန်တွက်ထားသည်။';
+
+        const digitIndex = mode === 'front' ? 0 : 2;
+        const targetDigit = startValue[digitIndex];
+        activeSearch = { startColumn, startRowIndex, mode };
+        groups = findDigitGroups(startColumn, startRowIndex + 1, targetDigit, digitIndex);
+
+        const digitLabel = mode === 'front' ? 'ရှေ့ဂဏန်း' : 'နောက်ဆုံးဂဏန်း (Unit digit)';
+        if (el.status) {
+            el.status.textContent = 'စမှတ်: Column ' + headers[startColumn] + ', Row ' + (startRowIndex + 1) +
+                ' (' + startValue + ') | ' + digitLabel + ' ' + targetDigit +
+                ' | Group ' + groups.length + ' ခု တွေ့ရှိသည်။ Group တစ်ခုလျှင် Cell ၃ ခုမှ ၄ ခုအထိ ပါဝင်ပြီး Gap တစ်ခုစီကို မူလစမှတ်မှ ပြန်တွက်ထားသည်။';
+        }
+
+        if (el.frontRun) el.frontRun.classList.toggle('is-active', mode === 'front');
+        if (el.backRun) el.backRun.classList.toggle('is-active', mode === 'back');
         renderFrequencyTable();
     }
 
@@ -196,7 +235,7 @@
         groups = [];
         activeSearch = null;
         const el = getElements();
-        if (el.status) el.status.textContent = 'ရလဒ်ရှင်းလင်းပြီးပါပြီ။ Columns နဲ့ Row ကိုရွေးပြီး ရှေ့ ကိုနှိပ်ပါ။';
+        if (el.status) el.status.textContent = 'ရလဒ်ရှင်းလင်းပြီးပါပြီ။ Columns နဲ့ Row ကိုရွေးပြီး ရှေ့ သို့မဟုတ် နောက် ကိုနှိပ်ပါ။';
         renderFrequencyTable();
     }
 
@@ -205,14 +244,16 @@
         if (!el.column || el.column.dataset.ready === 'true') return;
         el.column.dataset.ready = 'true';
         populateSelectors(false);
-        el.run.addEventListener('click', runFrontSearch);
+
+        el.frontRun.addEventListener('click', () => runSearch('front'));
+        el.backRun.addEventListener('click', () => runSearch('back'));
         el.clear.addEventListener('click', clearResults);
         el.column.addEventListener('change', clearResults);
         el.row.addEventListener('change', clearResults);
         renderFrequencyTable();
 
         if (el.source && typeof MutationObserver !== 'undefined') {
-            observer = new MutationObserver(() => {
+            const observer = new MutationObserver(() => {
                 const previousColumn = el.column.value;
                 const previousRow = el.row.value;
                 populateSelectors(true);
@@ -220,7 +261,7 @@
                     groups = [];
                     activeSearch = null;
                 }
-                if (activeSearch) runFrontSearch();
+                if (activeSearch) runSearch(activeSearch.mode);
                 else renderFrequencyTable();
             });
             observer.observe(el.source, { childList: true, subtree: true, characterData: true });
