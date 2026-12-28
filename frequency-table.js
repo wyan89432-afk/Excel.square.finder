@@ -169,20 +169,23 @@
     // Mix OFF accepts the exact pair in either order; Mix ON accepts any
     // hundred/ten pair whose sum equals the selected pair's sum.
     function findFrontSumGroups(startColumn, startRow, startValue, mixEnabled) {
-        const startHundred = Number(startValue[0]);
-        const startTen = Number(startValue[1]);
-        const targetSum = startHundred + startTen;
+        const startPair = startValue.slice(0, 2);
+        const reversePair = startPair[1] + startPair[0];
+        const targetSum = Number(startPair[0]) + Number(startPair[1]);
 
         const matches = value => {
-            if (!/^\d{3}$/.test(value)) return false;
-            const hundred = Number(value[0]);
-            const ten = Number(value[1]);
+            if (!/^\\d{3}$/.test(value)) return false;
 
-            if (mixEnabled) return hundred + ten === targetSum;
-            return (hundred === startHundred && ten === startTen) ||
-                (hundred === startTen && ten === startHundred);
+            // Mix OFF: only the selected first-two-digit pair or its reverse.
+            // Example: start 234 accepts 23x and 32x, regardless of the last digit.
+            if (!mixEnabled) {
+                const candidatePair = value.slice(0, 2);
+                return candidatePair === startPair || candidatePair === reversePair;
+            }
+
+            // Mix ON: any first-two-digit pair with the same digit sum.
+            return Number(value[0]) + Number(value[1]) === targetSum;
         };
-
         const found = [];
         const startPosition = { row: startRow - 1, column: startColumn };
 
