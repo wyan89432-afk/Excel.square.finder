@@ -46,6 +46,34 @@
 </div>
         </div>
 
+        <!-- Frequency Table: front-digit gap groups -->
+        <section class="table-section" id="frequencyTableSection">
+            <h2>အကြိမ်ရေ</h2>
+            <p class="table-desc">Fixed Table မှ အချက်အလက်ကို တိုက်ရိုက်အသုံးပြုပြီး စမှတ်ရွေးချယ်ကာ ရှေ့ဂဏန်းတူညီသော အုပ်စုများကို Gap အလိုက် ရှာဖွေသည်။</p>
+            <div class="frequency-controls">
+                <label for="frequencyColumnSelect">Columns</label>
+                <select id="frequencyColumnSelect"><option value="">Column ရွေးပါ</option></select>
+                <label for="frequencyRowSelect">Row</label>
+                <select id="frequencyRowSelect"><option value="">Row ရွေးပါ</option></select>
+                <button type="button" id="frequencyFrontButton" class="frequency-mode-button is-active">ရှေ့</button>
+                <button type="button" class="frequency-mode-button" disabled>နောက်</button>
+                <button type="button" class="frequency-mode-button" disabled>လယ်</button>
+                <button type="button" class="frequency-mode-button" disabled>ဂွ</button>
+                <button type="button" class="frequency-mode-button" disabled>ရှေ့ပေါင်း</button>
+                <button type="button" class="frequency-mode-button" disabled>နောက်ပေါင်း</button>
+                <button type="button" class="frequency-mode-button" disabled>လုံးတူ</button>
+                <button type="button" id="frequencyClearButton" class="frequency-clear-button">Clear</button>
+            </div>
+            <div class="frequency-options">
+                <label class="frequency-toggle"><input type="checkbox" id="frequencyEstimateToggle" disabled> ခန့်မှန်း</label>
+                <label class="frequency-toggle"><input type="checkbox" id="frequencyMixToggle" disabled> ရောရာ</label>
+                <span id="frequencyStartInfo" class="frequency-status" aria-live="polite">Columns နဲ့ Row ကိုရွေးပြီး ရှေ့ ခလုတ်ကို နှိပ်ပါ။</span>
+            </div>
+            <div class="table-wrapper" id="frequencyTableWrapper">
+                <div id="frequencyTableContent" class="frequency-table-content"></div>
+            </div>
+        </section>
+
         <!-- Table 1: Fixed Table -->
         <div class="table-section">
             <h2>Table-1: Fixed Data Table</h2>
@@ -219,5 +247,6 @@
     <script src="break-table.js?v=bk-special-search-3"></script>
     <script src="color-map.js?v=zero-mode-1"></script>
     <script src="app.js?v=color-map-zero-mode-1"></script>
+    <script src="frequency-table.js?v=front-frequency-1"></script>
 </body>
 </html>
