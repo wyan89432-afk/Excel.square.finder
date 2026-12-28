@@ -686,3 +686,87 @@ td.highlight-red {
     background: #FF4FA3;
     color: #171018;
 }
+
+
+/* ============ FREQUENCY TABLE (front digit first) ============ */
+#frequencyTableSection .frequency-controls,
+#frequencyTableSection .frequency-options {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 9px;
+    margin: 10px 0;
+}
+#frequencyTableSection .frequency-controls label {
+    color: #00d4ff;
+    font-weight: 700;
+}
+#frequencyTableSection .frequency-controls select,
+#frequencyTableSection .frequency-controls button {
+    min-height: 38px;
+    border: 1px solid #00d4ff;
+    border-radius: 5px;
+    padding: 7px 11px;
+    background: #0f3460;
+    color: #fff;
+    font-size: 14px;
+}
+#frequencyTableSection .frequency-controls button {
+    cursor: pointer;
+}
+#frequencySection .frequency-mode-button.is-active,
+#frequencyTableSection .frequency-mode-button.is-active {
+    background: #00d4ff;
+    color: #102039;
+    font-weight: 700;
+}
+#frequencyTableSection .frequency-controls button:disabled {
+    opacity: .42;
+    cursor: not-allowed;
+}
+#frequencyTableSection .frequency-clear-button {
+    background: #55313a;
+    border-color: #b96b79;
+}
+#frequencyTableSection .frequency-toggle {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    color: #ddd;
+}
+#frequencyTableSection .frequency-status {
+    color: #b8c7d9;
+    font-size: .88rem;
+}
+#frequencyTableWrapper {
+    overflow: auto;
+}
+#frequencyTableContent {
+    position: relative;
+    width: max-content;
+    min-width: 100%;
+}
+#frequencyTableContent .table-inner {
+    position: relative;
+}
+#frequencyTableContent table {
+    border-collapse: collapse;
+}
+#frequencyTableContent td.frequency-group-cell {
+    color: #111 !important;
+    font-weight: 800;
+    outline: 2px solid currentColor;
+    outline-offset: -3px;
+}
+#frequencyTableContent .frequency-lines {
+    position: absolute;
+    inset: 0 auto auto 0;
+    pointer-events: none;
+    overflow: visible;
+    z-index: 5;
+}
+#frequencyTableContent .frequency-result-note {
+    padding: 9px 10px;
+    color: #d7e5f5;
+    font-size: .88rem;
+}
