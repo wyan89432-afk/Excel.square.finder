@@ -174,7 +174,7 @@
         const targetSum = Number(startPair[0]) + Number(startPair[1]);
 
         const matches = value => {
-            if (!/^\\d{3}$/.test(value)) return false;
+            if (!/^\d{3}$/.test(value)) return false;
 
             // Mix OFF: only the selected first-two-digit pair or its reverse.
             // Example: start 234 accepts 23x and 32x, regardless of the last digit.
