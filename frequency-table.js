@@ -336,6 +336,7 @@
         if (el.backRun) el.backRun.classList.remove('is-active');
         if (el.middleRun) el.middleRun.classList.remove('is-active');
         if (el.guRun) el.guRun.classList.add('is-active');
+        if (el.frontSumRun) el.frontSumRun.classList.remove('is-active');
         renderFrequencyTable();
     }
 
@@ -376,6 +377,7 @@
         if (el.frontRun) el.frontRun.classList.remove('is-active');
         if (el.backRun) el.backRun.classList.remove('is-active');
         if (el.middleRun) el.middleRun.classList.remove('is-active');
+        if (el.guRun) el.guRun.classList.remove('is-active');
         if (el.guRun) el.guRun.classList.remove('is-active');
         if (el.frontSumRun) el.frontSumRun.classList.add('is-active');
         renderFrequencyTable();
@@ -421,6 +423,7 @@
         if (el.backRun) el.backRun.classList.toggle('is-active', mode === 'back');
         if (el.middleRun) el.middleRun.classList.toggle('is-active', mode === 'middle');
         if (el.guRun) el.guRun.classList.toggle('is-active', mode === 'gu');
+        if (el.frontSumRun) el.frontSumRun.classList.remove('is-active');
         renderFrequencyTable();
     }
 
@@ -445,6 +448,7 @@
         if (el.frontSumRun) el.frontSumRun.addEventListener('click', runFrontSumSearch);
         if (el.mixToggle) el.mixToggle.addEventListener('change', () => {
             if (activeSearch && activeSearch.mode === 'gu') runGuSearch();
+            else if (activeSearch && activeSearch.mode === 'front-sum') runFrontSumSearch();
         });
         el.clear.addEventListener('click', clearResults);
         el.column.addEventListener('change', clearResults);
