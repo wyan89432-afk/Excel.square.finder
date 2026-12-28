@@ -58,7 +58,7 @@
     // A group begins at the selected cell and checks equal-gap positions.
     // Three matching cells are required; a fourth matching cell is included
     // when present. Every gap is calculated again from the original start.
-    function findDigitGroups(startColumn, startRow, targetDigit, digitIndex) {
+    function findDigitGroups(startColumn, startRow, targetDigit, digitIndex, maxGroupSize) {
         const found = [];
         const startPosition = { row: startRow - 1, column: startColumn };
 
@@ -75,7 +75,7 @@
             if (!baseMatches) continue;
 
             const positions = basePositions.slice();
-            const fourth = getPositionForGap(startColumn, startRow, gap * 3);
+            const fourth = maxGroupSize >= 4 ? getPositionForGap(startColumn, startRow, gap * 3) : null;
             if (fourth) {
                 const fourthValue = getCellValue(fourth);
                 if (/^\d{3}$/.test(fourthValue) && fourthValue[digitIndex] === targetDigit) {
@@ -217,13 +217,14 @@
         const digitIndex = mode === 'front' ? 0 : 2;
         const targetDigit = startValue[digitIndex];
         activeSearch = { startColumn, startRowIndex, mode };
-        groups = findDigitGroups(startColumn, startRowIndex + 1, targetDigit, digitIndex);
+        const maxGroupSize = mode === 'back' ? 4 : 3;
+        groups = findDigitGroups(startColumn, startRowIndex + 1, targetDigit, digitIndex, maxGroupSize);
 
         const digitLabel = mode === 'front' ? 'ရှေ့ဂဏန်း' : 'နောက်ဆုံးဂဏန်း (Unit digit)';
         if (el.status) {
             el.status.textContent = 'စမှတ်: Column ' + headers[startColumn] + ', Row ' + (startRowIndex + 1) +
                 ' (' + startValue + ') | ' + digitLabel + ' ' + targetDigit +
-                ' | Group ' + groups.length + ' ခု တွေ့ရှိသည်။ Group တစ်ခုလျှင် Cell ၃ ခုမှ ၄ ခုအထိ ပါဝင်ပြီး Gap တစ်ခုစီကို မူလစမှတ်မှ ပြန်တွက်ထားသည်။';
+                ' | Group ' + groups.length + ' ခု တွေ့ရှိသည်။ Group တစ်ခုလျှင် Cell ' + (mode === 'back' ? '၃ ခုမှ ၄ ခုအထိ' : '၃ ခု') + ' ပါဝင်ပြီး Gap တစ်ခုစီကို မူလစမှတ်မှ ပြန်တွက်ထားသည်။';
         }
 
         if (el.frontRun) el.frontRun.classList.toggle('is-active', mode === 'front');
