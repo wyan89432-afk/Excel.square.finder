@@ -12,6 +12,7 @@
             row: document.getElementById('frequencyRowSelect'),
             frontRun: document.getElementById('frequencyFrontButton'),
             backRun: document.getElementById('frequencyBackButton'),
+            middleRun: document.getElementById('frequencyMiddleButton'),
             clear: document.getElementById('frequencyClearButton'),
             content: document.getElementById('frequencyTableContent'),
             status: document.getElementById('frequencyStartInfo'),
@@ -214,21 +215,23 @@
             return;
         }
 
-        const digitIndex = mode === 'front' ? 0 : 2;
+        const digitIndex = mode === 'front' ? 0 : mode === 'middle' ? 1 : 2;
         const targetDigit = startValue[digitIndex];
         activeSearch = { startColumn, startRowIndex, mode };
-        const maxGroupSize = mode === 'back' ? 4 : 3;
+        const maxGroupSize = mode === 'front' ? 3 : 4;
         groups = findDigitGroups(startColumn, startRowIndex + 1, targetDigit, digitIndex, maxGroupSize);
 
-        const digitLabel = mode === 'front' ? 'ရှေ့ဂဏန်း' : 'နောက်ဆုံးဂဏန်း (Unit digit)';
+        const digitLabel = mode === 'front' ? 'ရှေ့ဂဏန်း (Hundreds digit)' :
+            mode === 'middle' ? 'လယ်ဂဏန်း (Tens digit)' : 'နောက်ဆုံးဂဏန်း (Unit digit)';
         if (el.status) {
             el.status.textContent = 'စမှတ်: Column ' + headers[startColumn] + ', Row ' + (startRowIndex + 1) +
                 ' (' + startValue + ') | ' + digitLabel + ' ' + targetDigit +
-                ' | Group ' + groups.length + ' ခု တွေ့ရှိသည်။ Group တစ်ခုလျှင် Cell ' + (mode === 'back' ? '၃ ခုမှ ၄ ခုအထိ' : '၃ ခု') + ' ပါဝင်ပြီး Gap တစ်ခုစီကို မူလစမှတ်မှ ပြန်တွက်ထားသည်။';
+                ' | Group ' + groups.length + ' ခု တွေ့ရှိသည်။ Group တစ်ခုလျှင် Cell ' + (mode === 'front' ? '၃ ခု' : '၃ ခုမှ ၄ ခုအထိ') + ' ပါဝင်ပြီး Gap တစ်ခုစီကို မူလစမှတ်မှ ပြန်တွက်ထားသည်။';
         }
 
         if (el.frontRun) el.frontRun.classList.toggle('is-active', mode === 'front');
         if (el.backRun) el.backRun.classList.toggle('is-active', mode === 'back');
+        if (el.middleRun) el.middleRun.classList.toggle('is-active', mode === 'middle');
         renderFrequencyTable();
     }
 
@@ -248,6 +251,7 @@
 
         el.frontRun.addEventListener('click', () => runSearch('front'));
         el.backRun.addEventListener('click', () => runSearch('back'));
+        if (el.middleRun) el.middleRun.addEventListener('click', () => runSearch('middle'));
         el.clear.addEventListener('click', clearResults);
         el.column.addEventListener('change', clearResults);
         el.row.addEventListener('change', clearResults);
