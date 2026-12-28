@@ -101,12 +101,12 @@
     // any ordered pair whose digit sum ends in the same digit is accepted.
     function findGuGroups(startColumn, startRow, startValue, mixEnabled) {
         const startPair = [Number(startValue[0]), Number(startValue[2])];
-        const targetSum = (startPair[0] + startPair[1]) % 10;
+        const targetSum = startPair[0] + startPair[1];
         const matches = value => {
             if (!/^\d{3}$/.test(value)) return false;
             const hundred = Number(value[0]);
             const unit = Number(value[2]);
-            if (mixEnabled) return (hundred + unit) % 10 === targetSum;
+            if (mixEnabled) return hundred + unit === targetSum;
             return (hundred === startPair[0] && unit === startPair[1]) ||
                 (hundred === startPair[1] && unit === startPair[0]);
         };
@@ -235,7 +235,49 @@
         el.content.appendChild(note);
     }
 
+    // Dedicated Gu search path, isolated from front/back/middle modes.
+    function runGuSearch() {
+        const el = getElements();
+        if (!el.column || !el.row || el.column.value === '' || el.row.value === '') {
+            if (el.status) el.status.textContent = 'ဂွရှာရန် Columns နဲ့ Row နှစ်ခုလုံးကို ရွေးချယ်ပါ။';
+            return;
+        }
+
+        const startColumn = Number(el.column.value);
+        const startRowIndex = Number(el.row.value);
+        const startValue = String(tableData[startRowIndex]?.[startColumn] ?? '').trim();
+        if (!/^\\d{3}$/.test(startValue)) {
+            activeSearch = null;
+            groups = [];
+            if (el.status) el.status.textContent = 'ရွေးထားသော စမှတ် Cell တွင် ဂဏန်း ၃ လုံး မရှိပါ။';
+            renderFrequencyTable();
+            return;
+        }
+
+        const mixEnabled = Boolean(el.mixToggle && el.mixToggle.checked);
+        const hundred = Number(startValue[0]);
+        const unit = Number(startValue[2]);
+        const targetSum = hundred + unit;
+        activeSearch = { startColumn, startRowIndex, mode: 'gu' };
+        groups = findGuGroups(startColumn, startRowIndex + 1, startValue, mixEnabled);
+
+        if (el.status) {
+            el.status.textContent = 'စမှတ်: Column ' + headers[startColumn] +
+                ', Row ' + (startRowIndex + 1) + ' (' + startValue + ') | ' +
+                'ဂွအတွဲ (' + hundred + unit + ' / ' + unit + hundred + ')' +
+                (mixEnabled ? ' | ရောရာ: ပေါင်းလဒ် ' + targetSum : '') +
+                ' | Group ' + groups.length + ' ခု တွေ့ရှိသည်။ Group တစ်ခုလျှင် Cell ၃ ခုမှ ၄ ခုအထိ ပါဝင်ပြီး Gap တစ်ခုစီကို မူလစမှတ်မှ ပြန်တွက်ထားသည်။';
+        }
+
+        if (el.frontRun) el.frontRun.classList.remove('is-active');
+        if (el.backRun) el.backRun.classList.remove('is-active');
+        if (el.middleRun) el.middleRun.classList.remove('is-active');
+        if (el.guRun) el.guRun.classList.add('is-active');
+        renderFrequencyTable();
+    }
+
     function runSearch(mode) {
+        if (mode === 'gu') { runGuSearch(); return; }
         const el = getElements();
         if (!el.column || !el.row || el.column.value === '' || el.row.value === '') {
             if (el.status) el.status.textContent = 'စမှတ်အတွက် Columns နဲ့ Row နှစ်ခုလုံးကို ရွေးချယ်ပါ။';
@@ -256,18 +298,12 @@
         activeSearch = { startColumn, startRowIndex, mode };
         const mixEnabled = Boolean(el.mixToggle && el.mixToggle.checked);
         let digitLabel;
-        if (mode === 'gu') {
-            groups = findGuGroups(startColumn, startRowIndex + 1, startValue, mixEnabled);
-            digitLabel = 'ဂွအတွဲ (' + startValue[0] + startValue[2] + ' / ' + startValue[2] + startValue[0] + ')' +
-                (mixEnabled ? ' | ရောရာ: ပေါင်းလဒ် ' + ((Number(startValue[0]) + Number(startValue[2])) % 10) : '');
-        } else {
-            const digitIndex = mode === 'front' ? 0 : mode === 'middle' ? 1 : 2;
-            const targetDigit = startValue[digitIndex];
-            const maxGroupSize = mode === 'front' ? 3 : 4;
-            groups = findDigitGroups(startColumn, startRowIndex + 1, targetDigit, digitIndex, maxGroupSize);
-            digitLabel = mode === 'front' ? 'ရှေ့ဂဏန်း (Hundreds digit)' :
-                mode === 'middle' ? 'လယ်ဂဏန်း (Tens digit)' : 'နောက်ဆုံးဂဏန်း (Unit digit)';
-        }
+        const digitIndex = mode === 'front' ? 0 : mode === 'middle' ? 1 : 2;
+        const targetDigit = startValue[digitIndex];
+        const maxGroupSize = mode === 'front' ? 3 : 4;
+        groups = findDigitGroups(startColumn, startRowIndex + 1, targetDigit, digitIndex, maxGroupSize);
+        digitLabel = mode === 'front' ? 'ရှေ့ဂဏန်း (Hundreds digit)' :
+            mode === 'middle' ? 'လယ်ဂဏန်း (Tens digit)' : 'နောက်ဆုံးဂဏန်း (Unit digit)';
         if (el.status) {
             const modeDetail = mode === 'gu' ? digitLabel : digitLabel + ' ' + targetDigit;
             el.status.textContent = 'စမှတ်: Column ' + headers[startColumn] + ', Row ' + (startRowIndex + 1) +
@@ -299,9 +335,9 @@
         el.frontRun.addEventListener('click', () => runSearch('front'));
         el.backRun.addEventListener('click', () => runSearch('back'));
         if (el.middleRun) el.middleRun.addEventListener('click', () => runSearch('middle'));
-        if (el.guRun) el.guRun.addEventListener('click', () => runSearch('gu'));
+        if (el.guRun) el.guRun.addEventListener('click', runGuSearch);
         if (el.mixToggle) el.mixToggle.addEventListener('change', () => {
-            if (activeSearch && activeSearch.mode === 'gu') runSearch('gu');
+            if (activeSearch && activeSearch.mode === 'gu') runGuSearch();
         });
         el.clear.addEventListener('click', clearResults);
         el.column.addEventListener('change', clearResults);
