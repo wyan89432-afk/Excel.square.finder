@@ -136,8 +136,11 @@
                 if (centers.some(point => !point)) return;
                 centers.forEach(point => {
                     point.cell.classList.add('frequency-group-cell');
-                    point.cell.style.backgroundColor = group.color;
-                    point.cell.style.outlineColor = group.color;
+                    if (!point.cell.dataset.frequencyColored) {
+                        point.cell.style.backgroundColor = group.color;
+                        point.cell.style.outlineColor = group.color;
+                        point.cell.dataset.frequencyColored = 'true';
+                    }
                 });
                 for (let i = 0; i < centers.length - 1; i++) {
                     const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
