@@ -103,7 +103,7 @@
         const startPair = [Number(startValue[0]), Number(startValue[2])];
         const targetSum = (startPair[0] + startPair[1]) % 10;
         const matches = value => {
-            if (!/^\\d{3}$/.test(value)) return false;
+            if (!/^\d{3}$/.test(value)) return false;
             const hundred = Number(value[0]);
             const unit = Number(value[2]);
             if (mixEnabled) return (hundred + unit) % 10 === targetSum;
@@ -269,8 +269,9 @@
                 mode === 'middle' ? 'လယ်ဂဏန်း (Tens digit)' : 'နောက်ဆုံးဂဏန်း (Unit digit)';
         }
         if (el.status) {
+            const modeDetail = mode === 'gu' ? digitLabel : digitLabel + ' ' + targetDigit;
             el.status.textContent = 'စမှတ်: Column ' + headers[startColumn] + ', Row ' + (startRowIndex + 1) +
-                ' (' + startValue + ') | ' + digitLabel + ' ' + targetDigit +
+                ' (' + startValue + ') | ' + modeDetail +
                 ' | Group ' + groups.length + ' ခု တွေ့ရှိသည်။ Group တစ်ခုလျှင် Cell ' + (mode === 'front' ? '၃ ခု' : '၃ ခုမှ ၄ ခုအထိ') + ' ပါဝင်ပြီး Gap တစ်ခုစီကို မူလစမှတ်မှ ပြန်တွက်ထားသည်။';
         }
 
