@@ -14,6 +14,7 @@
             backRun: document.getElementById('frequencyBackButton'),
             middleRun: document.getElementById('frequencyMiddleButton'),
             guRun: document.getElementById('frequencyGuButton'),
+            frontSumRun: document.getElementById('frequencyFrontSumButton'),
             mixToggle: document.getElementById('frequencyMixToggle'),
             clear: document.getElementById('frequencyClearButton'),
             content: document.getElementById('frequencyTableContent'),
@@ -148,6 +149,52 @@
         }
         return found;
     }
+
+    // Front-sum compares the hundred/ten pair, ignoring the unit digit.
+    // Mix OFF accepts the exact pair in either order; Mix ON accepts any
+    // hundred/ten pair whose sum equals the selected pair's sum.
+    function findFrontSumGroups(startColumn, startRow, startValue, mixEnabled) {
+        const startHundred = Number(startValue[0]);
+        const startTen = Number(startValue[1]);
+        const targetSum = startHundred + startTen;
+
+        const matches = value => {
+            if (!/^\d{3}$/.test(value)) return false;
+            const hundred = Number(value[0]);
+            const ten = Number(value[1]);
+
+            if (mixEnabled) return hundred + ten === targetSum;
+            return (hundred === startHundred && ten === startTen) ||
+                (hundred === startTen && ten === startHundred);
+        };
+
+        const found = [];
+        const startPosition = { row: startRow - 1, column: startColumn };
+
+        for (let gap = 1; ; gap++) {
+            const first = getPositionForGap(startColumn, startRow, gap);
+            const second = getPositionForGap(startColumn, startRow, gap * 2);
+            if (!first || !second) break;
+
+            const basePositions = [startPosition, first, second];
+            if (!basePositions.every(position => matches(getCellValue(position)))) continue;
+
+            const positions = basePositions.slice();
+            const fourth = getPositionForGap(startColumn, startRow, gap * 3);
+            if (fourth && matches(getCellValue(fourth))) positions.push(fourth);
+
+            const colorIndex = found.length % GROUP_COLORS.length;
+            found.push({
+                gap,
+                positions,
+                values: positions.map(getCellValue),
+                color: GROUP_COLORS[colorIndex],
+                colorName: GROUP_NAMES[colorIndex]
+            });
+        }
+        return found;
+    }
+
 
     function renderFrequencyTable() {
         const el = getElements();
@@ -292,8 +339,51 @@
         renderFrequencyTable();
     }
 
+    // Dedicated front-sum mode; kept separate from front/back/middle/Gu.
+    function runFrontSumSearch() {
+        const el = getElements();
+        if (!el.column || !el.row || el.column.value === '' || el.row.value === '') {
+            if (el.status) el.status.textContent = 'ရှေ့ပေါင်းရှာရန် Columns နဲ့ Row နှစ်ခုလုံးကို ရွေးချယ်ပါ။';
+            return;
+        }
+
+        const startColumn = Number(el.column.value);
+        const startRowIndex = Number(el.row.value);
+        const startValue = String(tableData[startRowIndex]?.[startColumn] ?? '').trim();
+        if (!/^\d{3}$/.test(startValue)) {
+            activeSearch = null;
+            groups = [];
+            if (el.status) el.status.textContent = 'ရွေးထားသော စမှတ် Cell တွင် ဂဏန်း ၃ လုံး မရှိပါ။';
+            renderFrequencyTable();
+            return;
+        }
+
+        const mixEnabled = Boolean(el.mixToggle && el.mixToggle.checked);
+        const hundred = Number(startValue[0]);
+        const ten = Number(startValue[1]);
+        const targetSum = hundred + ten;
+        activeSearch = { startColumn, startRowIndex, mode: 'front-sum' };
+        groups = findFrontSumGroups(startColumn, startRowIndex + 1, startValue, mixEnabled);
+
+        if (el.status) {
+            el.status.textContent = 'စမှတ်: Column ' + headers[startColumn] +
+                ', Row ' + (startRowIndex + 1) + ' (' + startValue + ') | ' +
+                'ရှေ့ပေါင်းအတွဲ (' + hundred + ten + ' / ' + ten + hundred + ')' +
+                (mixEnabled ? ' | ရောရာ: ပေါင်းလဒ် ' + targetSum : '') +
+                ' | Group ' + groups.length + ' ခု တွေ့ရှိသည်။ Group တစ်ခုလျှင် Cell ၃ ခုမှ ၄ ခုအထိ ပါဝင်သည်။';
+        }
+
+        if (el.frontRun) el.frontRun.classList.remove('is-active');
+        if (el.backRun) el.backRun.classList.remove('is-active');
+        if (el.middleRun) el.middleRun.classList.remove('is-active');
+        if (el.guRun) el.guRun.classList.remove('is-active');
+        if (el.frontSumRun) el.frontSumRun.classList.add('is-active');
+        renderFrequencyTable();
+    }
+
     function runSearch(mode) {
         if (mode === 'gu') { runGuSearch(); return; }
+        if (mode === 'front-sum') { runFrontSumSearch(); return; }
         const el = getElements();
         if (!el.column || !el.row || el.column.value === '' || el.row.value === '') {
             if (el.status) el.status.textContent = 'စမှတ်အတွက် Columns နဲ့ Row နှစ်ခုလုံးကို ရွေးချယ်ပါ။';
@@ -352,6 +442,7 @@
         el.backRun.addEventListener('click', () => runSearch('back'));
         if (el.middleRun) el.middleRun.addEventListener('click', () => runSearch('middle'));
         if (el.guRun) el.guRun.addEventListener('click', runGuSearch);
+        if (el.frontSumRun) el.frontSumRun.addEventListener('click', runFrontSumSearch);
         if (el.mixToggle) el.mixToggle.addEventListener('change', () => {
             if (activeSearch && activeSearch.mode === 'gu') runGuSearch();
         });
