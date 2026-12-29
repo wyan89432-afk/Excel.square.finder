@@ -45,15 +45,19 @@
         if (oldRow !== '' && Number(oldRow) < tableData.length) el.row.value = oldRow;
     }
 
-    // Gap 1 onwards follows the same row-back / previous-column sequence
-    // already used by the front-digit search.
+    // Traverse column-major from the selected cell:
+    // move upward to Row 1, then continue at Row 24 of the previous column.
+    // Stop only after reaching the first column (Column 69), Row 1.
     function getPositionForGap(startColumn, startRowOneBased, gap) {
-        const columnOffset = Math.floor(gap / startRowOneBased);
-        const rowOffset = gap % startRowOneBased;
-        const column = startColumn - columnOffset;
-        const rowOneBased = startRowOneBased - rowOffset;
-        if (column < 0 || rowOneBased < 1 || rowOneBased > tableData.length) return null;
-        return { row: rowOneBased - 1, column };
+        const rowCount = tableData.length;
+        if (!rowCount || gap < 0) return null;
+        const startLinear = startColumn * rowCount + (startRowOneBased - 1);
+        const targetLinear = startLinear - gap;
+        if (targetLinear < 0) return null;
+        return {
+            row: targetLinear % rowCount,
+            column: Math.floor(targetLinear / rowCount)
+        };
     }
 
     function getCellValue(position) {
