@@ -23,6 +23,8 @@
             estimateToggle: document.getElementById('frequencyEstimateToggle'),
             clear: document.getElementById('frequencyClearButton'),
             content: document.getElementById('frequencyTableContent'),
+            downloadButton: document.getElementById('frequencyDownloadButton'),
+            downloadStatus: document.getElementById('frequencyDownloadStatus'),
             status: document.getElementById('frequencyStartInfo'),
             report: document.getElementById('frequencyEstimateReport'),
             source: document.getElementById('table1Wrapper')
@@ -808,6 +810,141 @@
         renderFrequencyTable();
     }
 
+    function copyComputedStyles(source, target) {
+        const computed = window.getComputedStyle(source);
+        for (let i = 0; i < computed.length; i++) {
+            const property = computed[i];
+            target.style.setProperty(property, computed.getPropertyValue(property), computed.getPropertyPriority(property));
+        }
+        const sourceChildren = source.children || [];
+        const targetChildren = target.children || [];
+        for (let i = 0; i < sourceChildren.length; i++) {
+            if (targetChildren[i]) copyComputedStyles(sourceChildren[i], targetChildren[i]);
+        }
+    }
+
+    async function downloadFrequencyPng() {
+        const el = getElements();
+        if (!el.content || !el.content.querySelector('table')) {
+            if (el.downloadStatus) el.downloadStatus.textContent = 'အကြိမ်ရေ Table မရှိသေးပါ။';
+            return;
+        }
+        if (el.downloadButton) {
+            el.downloadButton.disabled = true;
+            el.downloadButton.textContent = 'ပုံ ပြင်ဆင်နေသည်...';
+        }
+        if (el.downloadStatus) el.downloadStatus.textContent = '4K PNG ပုံကို ပြင်ဆင်နေသည်။';
+
+        let svgUrl = '';
+        try {
+            const section = document.getElementById('frequencyTableSection');
+            const heading = section ? section.querySelector('h2') : null;
+            const source = el.content;
+            const table = source.querySelector('table');
+            const tableWidth = Math.ceil(Math.max(
+                source.scrollWidth,
+                source.getBoundingClientRect().width,
+                table ? table.scrollWidth : 0
+            ));
+            const tableHeight = Math.ceil(Math.max(
+                source.scrollHeight,
+                source.getBoundingClientRect().height
+            ));
+            if (!tableWidth || !tableHeight) throw new Error('Table အရွယ်အစားကို မဖတ်နိုင်ပါ။');
+
+            const padding = 28;
+            const headingHeight = heading ? Math.ceil(heading.getBoundingClientRect().height + 18) : 0;
+            const svgWidth = tableWidth + padding * 2;
+            const svgHeight = tableHeight + headingHeight + padding * 2;
+            const scale = 3840 / svgWidth;
+            const outputHeight = Math.ceil(svgHeight * scale);
+            if (outputHeight > 32767) {
+                throw new Error('Table အလွန်ရှည်နေသောကြောင့် ပုံတစ်ပုံတည်းဖြင့် 4K PNG ထုတ်ရန် Browser အမြင့်ကန့်သတ်ချက်ကို ကျော်နေသည်။');
+            }
+
+            const root = document.createElement('div');
+            root.setAttribute('xmlns', 'http://www.w3.org/1999/xhtml');
+            root.style.cssText = 'display:block;box-sizing:border-box;overflow:visible;width:' + svgWidth +
+                'px;height:' + svgHeight + 'px;padding:' + padding + 'px;background:' +
+                (section ? getComputedStyle(section).backgroundColor : '#102039') +
+                ';color:#ffffff;font-family:Arial,sans-serif;';
+
+            if (heading) {
+                const headingClone = heading.cloneNode(true);
+                copyComputedStyles(heading, headingClone);
+                headingClone.style.margin = '0 0 18px 0';
+                root.appendChild(headingClone);
+            }
+
+            const tableClone = source.cloneNode(true);
+            copyComputedStyles(source, tableClone);
+            tableClone.style.width = tableWidth + 'px';
+            tableClone.style.minWidth = '0';
+            tableClone.style.maxWidth = 'none';
+            tableClone.style.overflow = 'visible';
+            tableClone.style.position = 'relative';
+            root.appendChild(tableClone);
+
+            const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
+            svg.setAttribute('width', String(svgWidth));
+            svg.setAttribute('height', String(svgHeight));
+            const foreignObject = document.createElementNS('http://www.w3.org/2000/svg', 'foreignObject');
+            foreignObject.setAttribute('x', '0');
+            foreignObject.setAttribute('y', '0');
+            foreignObject.setAttribute('width', String(svgWidth));
+            foreignObject.setAttribute('height', String(svgHeight));
+            foreignObject.appendChild(root);
+            svg.appendChild(foreignObject);
+
+            const serialized = new XMLSerializer().serializeToString(svg);
+            const svgBlob = new Blob([serialized], { type: 'image/svg+xml;charset=utf-8' });
+            svgUrl = URL.createObjectURL(svgBlob);
+
+            const image = new Image();
+            await new Promise((resolve, reject) => {
+                image.onload = resolve;
+                image.onerror = () => reject(new Error('ပုံ Render မလုပ်နိုင်ပါ။ Browser ကို ပြန်ဖွင့်ပြီး ထပ်စမ်းပါ။'));
+                image.src = svgUrl;
+            });
+
+            const canvas = document.createElement('canvas');
+            canvas.width = 3840;
+            canvas.height = outputHeight;
+            const context = canvas.getContext('2d');
+            if (!context) throw new Error('PNG Canvas ကို ဖန်တီးမရပါ။');
+            context.fillStyle = root.style.background;
+            context.fillRect(0, 0, canvas.width, canvas.height);
+            context.imageSmoothingEnabled = true;
+            context.imageSmoothingQuality = 'high';
+            context.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+            const pngBlob = await new Promise((resolve, reject) => {
+                canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('PNG ဖိုင် မထုတ်နိုင်ပါ။')), 'image/png');
+            });
+            const pngUrl = URL.createObjectURL(pngBlob);
+            const link = document.createElement('a');
+            link.href = pngUrl;
+            link.download = 'frequency-table-4k.png';
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            setTimeout(() => URL.revokeObjectURL(pngUrl), 1500);
+
+            if (el.downloadStatus) el.downloadStatus.textContent =
+                '4K PNG သိမ်းပြီးပါပြီ — 3840 × ' + outputHeight + ' pixels။';
+        } catch (error) {
+            if (el.downloadStatus) el.downloadStatus.textContent =
+                error && error.message ? error.message : 'Download မအောင်မြင်ပါ။';
+        } finally {
+            if (svgUrl) URL.revokeObjectURL(svgUrl);
+            if (el.downloadButton) {
+                el.downloadButton.disabled = false;
+                el.downloadButton.textContent = '4K PNG Download';
+            }
+        }
+    }
+
     function setup() {
         const el = getElements();
         if (!el.column || el.column.dataset.ready === 'true') return;
@@ -831,6 +968,7 @@
             else renderFrequencyTable();
         });
         el.clear.addEventListener('click', clearResults);
+        if (el.downloadButton) el.downloadButton.addEventListener('click', downloadFrequencyPng);
         el.column.addEventListener('change', clearResults);
         el.row.addEventListener('change', clearResults);
         renderFrequencyTable();
