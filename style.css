@@ -797,3 +797,16 @@ td.highlight-red {
     color: #d7e5f5;
     font-size: .88rem;
 }
+
+
+/* Keep yellow frequency-group cells vivid; do not dim or tint them. */
+#frequencyTableContent td.frequency-group-cell.frequency-group-yellow {
+    background: #FFFF00 !important;
+    background-color: #FFFF00 !important;
+    color: #000000 !important;
+    color-scheme: only light !important;
+    forced-color-adjust: none !important;
+    filter: none !important;
+    opacity: 1 !important;
+    box-shadow: inset 0 0 0 1px #FFFF00;
+}
