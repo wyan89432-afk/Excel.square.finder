@@ -5,6 +5,8 @@
     const GROUP_NAMES = ['Yellow', 'Green', 'Red'];
     let groups = [];
     let activeSearch = null;
+    let estimateReport = null;
+    let selectedEstimateGroupIndex = null;
 
     function getElements() {
         return {
@@ -22,6 +24,7 @@
             clear: document.getElementById('frequencyClearButton'),
             content: document.getElementById('frequencyTableContent'),
             status: document.getElementById('frequencyStartInfo'),
+            report: document.getElementById('frequencyEstimateReport'),
             source: document.getElementById('table1Wrapper')
         };
     }
@@ -379,10 +382,92 @@
         renderFrequencyTable();
     }
 
+    function renderEstimateReport() {
+        const el = getElements();
+        if (!el.report) return;
+        el.report.replaceChildren();
+        if (!(el.estimateToggle && el.estimateToggle.checked) ||
+            !estimateReport || !activeSearch || !activeSearch.estimate) {
+            el.report.hidden = true;
+            return;
+        }
+        el.report.hidden = false;
+        const modes = [
+            ['front', 'ရှေ့'], ['back', 'နောက်'], ['middle', 'လယ်'],
+            ['gu', 'ဂွ'], ['front-sum', 'ရှေ့ပေါင်း'],
+            ['back-sum', 'နောက်ပေါင်း'], ['same', 'လုံးတူ']
+        ];
+        const modeBar = document.createElement('div');
+        modeBar.className = 'frequency-estimate-mode-report';
+        modeBar.style.display = 'flex';
+        modeBar.style.flexWrap = 'wrap';
+        modeBar.style.gap = '6px';
+        modeBar.style.margin = '8px 0';
+        modes.forEach(([mode, label]) => {
+            const modeGroups = estimateReport.groupsByMode[mode] || [];
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'frequency-mode-button frequency-report-mode-button' +
+                (activeSearch.mode === mode ? ' is-active' : '');
+            button.textContent = label + ' (' + modeGroups.length + ')';
+            button.addEventListener('click', () => {
+                activeSearch.mode = mode;
+                groups = modeGroups;
+                selectedEstimateGroupIndex = null;
+                const controls = [
+                    [el.frontRun, 'front'], [el.backRun, 'back'], [el.middleRun, 'middle'],
+                    [el.guRun, 'gu'], [el.frontSumRun, 'front-sum'],
+                    [el.backSumRun, 'back-sum'], [el.sameRun, 'same']
+                ];
+                controls.forEach(([control, key]) => {
+                    if (control) control.classList.toggle('is-active', key === mode);
+                });
+                if (el.status) el.status.textContent = 'ခန့်မှန်း ON | ' + label +
+                    ' | Group ' + groups.length + ' ခု တွေ့ရှိသည်။';
+                renderFrequencyTable();
+            });
+            modeBar.appendChild(button);
+        });
+        el.report.appendChild(modeBar);
+
+        const groupList = document.createElement('div');
+        groupList.className = 'frequency-estimate-group-report';
+        groupList.style.display = 'flex';
+        groupList.style.flexWrap = 'wrap';
+        groupList.style.gap = '6px';
+        groupList.style.margin = '6px 0 10px';
+        const activeGroups = estimateReport.groupsByMode[activeSearch.mode] || [];
+        activeGroups.forEach((group, index) => {
+            const button = document.createElement('button');
+            button.type = 'button';
+            button.className = 'frequency-mode-button frequency-report-group-button' +
+                (selectedEstimateGroupIndex === index ? ' is-active' : '');
+            button.textContent = 'Group ' + (index + 1) + ' · Gap ' + group.gap + ' · ' + group.colorName;
+            button.style.borderColor = group.color;
+            button.style.backgroundColor = selectedEstimateGroupIndex === index ? group.color : 'transparent';
+            button.addEventListener('click', () => {
+                selectedEstimateGroupIndex = selectedEstimateGroupIndex === index ? null : index;
+                renderFrequencyTable();
+            });
+            groupList.appendChild(button);
+        });
+        if (!activeGroups.length) {
+            const empty = document.createElement('span');
+            empty.className = 'frequency-report-empty';
+            empty.textContent = 'ဒီ Mode မှာ Group မတွေ့ပါ။';
+            groupList.appendChild(empty);
+        }
+        el.report.appendChild(groupList);
+    }
+
     function renderFrequencyTable() {
         const el = getElements();
         if (!el.content || typeof headers === 'undefined' || typeof tableData === 'undefined') return;
+        renderEstimateReport();
         el.content.replaceChildren();
+        const visibleGroups = selectedEstimateGroupIndex === null
+            ? groups
+            : (groups[selectedEstimateGroupIndex] ? [groups[selectedEstimateGroupIndex]] : []);
 
         const inner = document.createElement('div');
         inner.className = 'table-inner';
@@ -423,7 +508,7 @@
         inner.appendChild(table);
         el.content.appendChild(inner);
 
-        if (groups.length) {
+        if (visibleGroups.length) {
             const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
             svg.setAttribute('class', 'frequency-lines');
             const width = Math.max(inner.scrollWidth, table.scrollWidth);
@@ -433,7 +518,7 @@
             svg.setAttribute('viewBox', '0 0 ' + width + ' ' + height);
             const innerRect = inner.getBoundingClientRect();
 
-            groups.forEach(group => {
+            visibleGroups.forEach(group => {
                 const centers = group.positions.map(position => {
                     const cell = document.getElementById('frequency-cell-' + position.row + '-' + position.column);
                     if (!cell) return null;
@@ -472,9 +557,9 @@
 
         const note = document.createElement('div');
         note.className = 'frequency-result-note';
-        if (groups.length) {
-            note.textContent = 'တွေ့ရှိသော Group ' + groups.length + ' ခု — ' +
-                groups.map(group => 'Gap ' + group.gap + ' / Cell ' + group.positions.length + ' ခု (' + group.colorName + ')').join('၊ ');
+        if (visibleGroups.length) {
+            note.textContent = 'ပြသနေသော Group ' + visibleGroups.length + ' ခု — ' +
+                visibleGroups.map(group => 'Gap ' + group.gap + ' / Cell ' + group.positions.length + ' ခု (' + group.colorName + ')').join('၊ ');
         } else {
             note.textContent = 'ရှာဖွေရလဒ် မရှိသေးပါ။ Columns နဲ့ Row ကိုရွေးပြီး ရှေ့၊ နောက်၊ လယ် သို့မဟုတ် ဂွ ကိုနှိပ်ပါ။';
         }
@@ -540,12 +625,18 @@
         const startColumn = Number(el.column.value);
         const startRowIndex = Number(el.row.value);
         const mixEnabled = Boolean(el.mixToggle && el.mixToggle.checked);
-        activeSearch = { startColumn, startRowIndex, mode };
-        groups = findEstimateGroups(startColumn, startRowIndex + 1, mode, mixEnabled);
+        activeSearch = { startColumn, startRowIndex, mode, estimate: true };
         const labels = {
             front: 'ရှေ့', back: 'နောက်', middle: 'လယ်', gu: 'ဂွ',
             'front-sum': 'ရှေ့ပေါင်း', 'back-sum': 'နောက်ပေါင်း', same: 'လုံးတူ'
         };
+        const groupsByMode = {};
+        Object.keys(labels).forEach(modeKey => {
+            groupsByMode[modeKey] = findEstimateGroups(startColumn, startRowIndex + 1, modeKey, mixEnabled);
+        });
+        estimateReport = { groupsByMode };
+        selectedEstimateGroupIndex = null;
+        groups = groupsByMode[mode];
         const modeButtons = [
             [el.frontRun, 'front'], [el.backRun, 'back'], [el.middleRun, 'middle'],
             [el.guRun, 'gu'], [el.frontSumRun, 'front-sum'],
@@ -680,6 +771,8 @@
         }
 
         activeSearch = { startColumn, startRowIndex, mode };
+        estimateReport = null;
+        selectedEstimateGroupIndex = null;
         const mixEnabled = Boolean(el.mixToggle && el.mixToggle.checked);
         let digitLabel;
         const digitIndex = mode === 'front' ? 0 : mode === 'middle' ? 1 : 2;
@@ -708,6 +801,8 @@
     function clearResults() {
         groups = [];
         activeSearch = null;
+        estimateReport = null;
+        selectedEstimateGroupIndex = null;
         const el = getElements();
         if (el.status) el.status.textContent = 'ရလဒ်ရှင်းလင်းပြီးပါပြီ။ Columns နဲ့ Row ကိုရွေးပြီး ရှေ့ သို့မဟုတ် နောက် ကိုနှိပ်ပါ။';
         renderFrequencyTable();
@@ -730,7 +825,10 @@
             if (activeSearch) runSearch(activeSearch.mode);
         });
         if (el.estimateToggle) el.estimateToggle.addEventListener('change', () => {
+            estimateReport = null;
+            selectedEstimateGroupIndex = null;
             if (activeSearch) runSearch(activeSearch.mode);
+            else renderFrequencyTable();
         });
         el.clear.addEventListener('click', clearResults);
         el.column.addEventListener('change', clearResults);
