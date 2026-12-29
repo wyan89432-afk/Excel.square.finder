@@ -810,22 +810,10 @@
         renderFrequencyTable();
     }
 
-    function copyComputedStyles(source, target) {
-        const computed = window.getComputedStyle(source);
-        for (let i = 0; i < computed.length; i++) {
-            const property = computed[i];
-            target.style.setProperty(property, computed.getPropertyValue(property), computed.getPropertyPriority(property));
-        }
-        const sourceChildren = source.children || [];
-        const targetChildren = target.children || [];
-        for (let i = 0; i < sourceChildren.length; i++) {
-            if (targetChildren[i]) copyComputedStyles(sourceChildren[i], targetChildren[i]);
-        }
-    }
-
-    async function downloadFrequencyPng() {
+    function downloadFrequencyPng() {
         const el = getElements();
-        if (!el.content || !el.content.querySelector('table')) {
+        const table = el.content ? el.content.querySelector('table') : null;
+        if (!table) {
             if (el.downloadStatus) el.downloadStatus.textContent = 'အကြိမ်ရေ Table မရှိသေးပါ။';
             return;
         }
@@ -837,106 +825,162 @@
 
         let svgUrl = '';
         try {
-            const section = document.getElementById('frequencyTableSection');
-            const heading = section ? section.querySelector('h2') : null;
-            const source = el.content;
-            const table = source.querySelector('table');
-            const tableWidth = Math.ceil(Math.max(
-                source.scrollWidth,
-                source.getBoundingClientRect().width,
-                table ? table.scrollWidth : 0
-            ));
-            const tableHeight = Math.ceil(Math.max(
-                source.scrollHeight,
-                source.getBoundingClientRect().height
+            // Draw the table as native SVG shapes and text only. This avoids
+            // embedding external page resources and keeps the canvas exportable.
+            const rows = Array.from(table.querySelectorAll('tr'));
+            if (!rows.length) throw new Error('Table Row မတွေ့ပါ။');
+
+            const cellMetrics = rows.map(row => Array.from(row.children).map(cell => {
+                const rect = cell.getBoundingClientRect();
+                const style = window.getComputedStyle(cell);
+                return {
+                    text: cell.textContent || '',
+                    width: Math.max(1, rect.width),
+                    height: Math.max(1, rect.height),
+                    background: style.backgroundColor || '#ffffff',
+                    color: style.color || '#000000',
+                    fontSize: parseFloat(style.fontSize) || 12,
+                    fontWeight: style.fontWeight || '400',
+                    fontFamily: style.fontFamily || 'Arial, sans-serif',
+                    borderColor: style.borderColor || '#444444',
+                    borderWidth: Math.max(0.5, parseFloat(style.borderTopWidth) || 1)
+                };
+            }));
+
+            const tableWidth = Math.ceil(Math.max(...cellMetrics.map(row =>
+                row.reduce((sum, cell) => sum + cell.width, 0)
+            )));
+            const tableHeight = Math.ceil(cellMetrics.reduce((sum, row) =>
+                sum + Math.max(...row.map(cell => cell.height), 1), 0
             ));
             if (!tableWidth || !tableHeight) throw new Error('Table အရွယ်အစားကို မဖတ်နိုင်ပါ။');
 
-            const padding = 28;
-            const headingHeight = heading ? Math.ceil(heading.getBoundingClientRect().height + 18) : 0;
+            const padding = 24;
             const svgWidth = tableWidth + padding * 2;
-            const svgHeight = tableHeight + headingHeight + padding * 2;
-            const scale = 3840 / svgWidth;
-            const outputHeight = Math.ceil(svgHeight * scale);
+            const svgHeight = tableHeight + padding * 2;
+            const outputHeight = Math.ceil(svgHeight * 3840 / svgWidth);
             if (outputHeight > 32767) {
                 throw new Error('Table အလွန်ရှည်နေသောကြောင့် ပုံတစ်ပုံတည်းဖြင့် 4K PNG ထုတ်ရန် Browser အမြင့်ကန့်သတ်ချက်ကို ကျော်နေသည်။');
             }
 
-            const root = document.createElement('div');
-            root.setAttribute('xmlns', 'http://www.w3.org/1999/xhtml');
-            root.style.cssText = 'display:block;box-sizing:border-box;overflow:visible;width:' + svgWidth +
-                'px;height:' + svgHeight + 'px;padding:' + padding + 'px;background:' +
-                (section ? getComputedStyle(section).backgroundColor : '#102039') +
-                ';color:#ffffff;font-family:Arial,sans-serif;';
+            const ns = 'http://www.w3.org/2000/svg';
+            const svg = document.createElementNS(ns, 'svg');
+            svg.setAttribute('xmlns', ns);
+            svg.setAttribute('width', '3840');
+            svg.setAttribute('height', String(outputHeight));
+            svg.setAttribute('viewBox', '0 0 ' + svgWidth + ' ' + svgHeight);
 
-            if (heading) {
-                const headingClone = heading.cloneNode(true);
-                copyComputedStyles(heading, headingClone);
-                headingClone.style.margin = '0 0 18px 0';
-                root.appendChild(headingClone);
+            const background = document.createElementNS(ns, 'rect');
+            background.setAttribute('x', '0');
+            background.setAttribute('y', '0');
+            background.setAttribute('width', String(svgWidth));
+            background.setAttribute('height', String(svgHeight));
+            background.setAttribute('fill', '#ffffff');
+            svg.appendChild(background);
+
+            let y = padding;
+            cellMetrics.forEach(row => {
+                let x = padding;
+                const rowHeight = Math.max(...row.map(cell => cell.height), 1);
+                row.forEach(cell => {
+                    const rect = document.createElementNS(ns, 'rect');
+                    rect.setAttribute('x', String(x));
+                    rect.setAttribute('y', String(y));
+                    rect.setAttribute('width', String(cell.width));
+                    rect.setAttribute('height', String(rowHeight));
+                    rect.setAttribute('fill', cell.background);
+                    rect.setAttribute('stroke', cell.borderColor);
+                    rect.setAttribute('stroke-width', String(cell.borderWidth));
+                    svg.appendChild(rect);
+
+                    if (cell.text) {
+                        const textNode = document.createElementNS(ns, 'text');
+                        textNode.setAttribute('x', String(x + cell.width / 2));
+                        textNode.setAttribute('y', String(y + rowHeight / 2));
+                        textNode.setAttribute('fill', cell.color);
+                        textNode.setAttribute('font-family', cell.fontFamily);
+                        textNode.setAttribute('font-size', String(cell.fontSize));
+                        textNode.setAttribute('font-weight', cell.fontWeight);
+                        textNode.setAttribute('text-anchor', 'middle');
+                        textNode.setAttribute('dominant-baseline', 'middle');
+                        textNode.textContent = cell.text;
+                        svg.appendChild(textNode);
+                    }
+                    x += cell.width;
+                });
+                y += rowHeight;
+            });
+
+            const liveLines = el.content.querySelector('.frequency-lines');
+            if (liveLines) {
+                Array.from(liveLines.children).forEach(sourceLine => {
+                    const line = document.createElementNS(ns, 'line');
+                    ['x1', 'y1', 'x2', 'y2', 'stroke', 'stroke-width', 'stroke-linecap'].forEach(name => {
+                        const value = sourceLine.getAttribute(name);
+                        if (value !== null) line.setAttribute(name, value);
+                    });
+                    line.setAttribute('transform', 'translate(' + padding + ' ' + padding + ')');
+                    svg.appendChild(line);
+                });
             }
-
-            const tableClone = source.cloneNode(true);
-            copyComputedStyles(source, tableClone);
-            tableClone.style.width = tableWidth + 'px';
-            tableClone.style.minWidth = '0';
-            tableClone.style.maxWidth = 'none';
-            tableClone.style.overflow = 'visible';
-            tableClone.style.position = 'relative';
-            root.appendChild(tableClone);
-
-            const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-            svg.setAttribute('xmlns', 'http://www.w3.org/2000/svg');
-            svg.setAttribute('width', String(svgWidth));
-            svg.setAttribute('height', String(svgHeight));
-            const foreignObject = document.createElementNS('http://www.w3.org/2000/svg', 'foreignObject');
-            foreignObject.setAttribute('x', '0');
-            foreignObject.setAttribute('y', '0');
-            foreignObject.setAttribute('width', String(svgWidth));
-            foreignObject.setAttribute('height', String(svgHeight));
-            foreignObject.appendChild(root);
-            svg.appendChild(foreignObject);
 
             const serialized = new XMLSerializer().serializeToString(svg);
             const svgBlob = new Blob([serialized], { type: 'image/svg+xml;charset=utf-8' });
             svgUrl = URL.createObjectURL(svgBlob);
 
             const image = new Image();
-            await new Promise((resolve, reject) => {
-                image.onload = resolve;
-                image.onerror = () => reject(new Error('ပုံ Render မလုပ်နိုင်ပါ။ Browser ကို ပြန်ဖွင့်ပြီး ထပ်စမ်းပါ။'));
-                image.src = svgUrl;
-            });
+            image.onload = () => {
+                try {
+                    const canvas = document.createElement('canvas');
+                    canvas.width = 3840;
+                    canvas.height = outputHeight;
+                    const context = canvas.getContext('2d');
+                    if (!context) throw new Error('PNG Canvas ကို ဖန်တီးမရပါ။');
+                    context.fillStyle = '#ffffff';
+                    context.fillRect(0, 0, canvas.width, canvas.height);
+                    context.imageSmoothingEnabled = true;
+                    context.imageSmoothingQuality = 'high';
+                    context.drawImage(image, 0, 0, canvas.width, canvas.height);
 
-            const canvas = document.createElement('canvas');
-            canvas.width = 3840;
-            canvas.height = outputHeight;
-            const context = canvas.getContext('2d');
-            if (!context) throw new Error('PNG Canvas ကို ဖန်တီးမရပါ။');
-            context.fillStyle = root.style.background;
-            context.fillRect(0, 0, canvas.width, canvas.height);
-            context.imageSmoothingEnabled = true;
-            context.imageSmoothingQuality = 'high';
-            context.drawImage(image, 0, 0, canvas.width, canvas.height);
-
-            const pngBlob = await new Promise((resolve, reject) => {
-                canvas.toBlob(blob => blob ? resolve(blob) : reject(new Error('PNG ဖိုင် မထုတ်နိုင်ပါ။')), 'image/png');
-            });
-            const pngUrl = URL.createObjectURL(pngBlob);
-            const link = document.createElement('a');
-            link.href = pngUrl;
-            link.download = 'frequency-table-4k.png';
-            document.body.appendChild(link);
-            link.click();
-            link.remove();
-            setTimeout(() => URL.revokeObjectURL(pngUrl), 1500);
-
-            if (el.downloadStatus) el.downloadStatus.textContent =
-                '4K PNG သိမ်းပြီးပါပြီ — 3840 × ' + outputHeight + ' pixels။';
+                    canvas.toBlob(blob => {
+                        if (!blob) {
+                            if (el.downloadStatus) el.downloadStatus.textContent = 'PNG ဖိုင် မထုတ်နိုင်ပါ။';
+                            return;
+                        }
+                        const pngUrl = URL.createObjectURL(blob);
+                        const link = document.createElement('a');
+                        link.href = pngUrl;
+                        link.download = 'frequency-table-4k.png';
+                        document.body.appendChild(link);
+                        link.click();
+                        link.remove();
+                        setTimeout(() => URL.revokeObjectURL(pngUrl), 1500);
+                        if (el.downloadStatus) el.downloadStatus.textContent =
+                            '4K PNG သိမ်းပြီးပါပြီ — 3840 × ' + outputHeight + ' pixels။';
+                    }, 'image/png');
+                } catch (error) {
+                    if (el.downloadStatus) el.downloadStatus.textContent =
+                        error && error.message ? error.message : 'PNG ဖိုင် မထုတ်နိုင်ပါ။';
+                } finally {
+                    if (svgUrl) URL.revokeObjectURL(svgUrl);
+                    if (el.downloadButton) {
+                        el.downloadButton.disabled = false;
+                        el.downloadButton.textContent = '4K PNG Download';
+                    }
+                }
+            };
+            image.onerror = () => {
+                if (el.downloadStatus) el.downloadStatus.textContent = 'SVG ပုံ Render မလုပ်နိုင်ပါ။';
+                if (svgUrl) URL.revokeObjectURL(svgUrl);
+                if (el.downloadButton) {
+                    el.downloadButton.disabled = false;
+                    el.downloadButton.textContent = '4K PNG Download';
+                }
+            };
+            image.src = svgUrl;
         } catch (error) {
             if (el.downloadStatus) el.downloadStatus.textContent =
                 error && error.message ? error.message : 'Download မအောင်မြင်ပါ။';
-        } finally {
             if (svgUrl) URL.revokeObjectURL(svgUrl);
             if (el.downloadButton) {
                 el.downloadButton.disabled = false;
