@@ -688,6 +688,33 @@ td.highlight-red {
 }
 
 
+/* Dedicated high-resolution PNG export for the frequency table. */
+#frequencyTableSection .frequency-download-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin: 10px 0;
+}
+#frequencyTableSection .frequency-download-button {
+    min-height: 40px;
+    padding: 9px 16px;
+    border: 2px solid #00d4ff;
+    border-radius: 6px;
+    background: #00d4ff;
+    color: #102039;
+    font-weight: 800;
+    cursor: pointer;
+}
+#frequencyTableSection .frequency-download-button:disabled {
+    opacity: .65;
+    cursor: wait;
+}
+#frequencyTableSection .frequency-download-status {
+    color: #b8c7d9;
+    font-size: .88rem;
+}
+
 /* ============ FREQUENCY TABLE (front digit first) ============ */
 #frequencyTableSection .frequency-controls,
 #frequencyTableSection .frequency-options {
