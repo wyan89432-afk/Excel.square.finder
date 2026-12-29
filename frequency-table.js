@@ -15,6 +15,7 @@
             middleRun: document.getElementById('frequencyMiddleButton'),
             guRun: document.getElementById('frequencyGuButton'),
             frontSumRun: document.getElementById('frequencyFrontSumButton'),
+            backSumRun: document.getElementById('frequencyBackSumButton'),
             mixToggle: document.getElementById('frequencyMixToggle'),
             clear: document.getElementById('frequencyClearButton'),
             content: document.getElementById('frequencyTableContent'),
@@ -203,6 +204,80 @@
         return found;
     }
 
+    // နောက်ပေါင်း = Tens + Unit; Hundreds digit is ignored.
+    // ရောရာ ON compares only the last digit of the sum (modulo 10).
+    function findBackSumGroups(startColumn, startRow, startValue, mixEnabled) {
+        const startTen = Number(startValue[1]);
+        const startUnit = Number(startValue[2]);
+        const targetLastDigit = (startTen + startUnit) % 10;
+        const matches = value => {
+            if (!/^\d{3}$/.test(value)) return false;
+            const ten = Number(value[1]);
+            const unit = Number(value[2]);
+            if (mixEnabled) return (ten + unit) % 10 === targetLastDigit;
+            return (ten === startTen && unit === startUnit) ||
+                (ten === startUnit && unit === startTen);
+        };
+
+        const found = [];
+        const startPosition = { row: startRow - 1, column: startColumn };
+        for (let gap = 1; ; gap++) {
+            const first = getPositionForGap(startColumn, startRow, gap);
+            const second = getPositionForGap(startColumn, startRow, gap * 2);
+            if (!first || !second) break;
+            const basePositions = [startPosition, first, second];
+            if (!basePositions.every(position => matches(getCellValue(position)))) continue;
+            const positions = basePositions.slice();
+            const fourth = getPositionForGap(startColumn, startRow, gap * 3);
+            if (fourth && matches(getCellValue(fourth))) positions.push(fourth);
+            const colorIndex = found.length % GROUP_COLORS.length;
+            found.push({
+                gap, positions, values: positions.map(getCellValue),
+                color: GROUP_COLORS[colorIndex], colorName: GROUP_NAMES[colorIndex]
+            });
+        }
+        return found;
+    }
+
+    function runBackSumSearch() {
+        const el = getElements();
+        if (!el.column || !el.row || el.column.value === '' || el.row.value === '') {
+            if (el.status) el.status.textContent = 'နောက်ပေါင်းရှာရန် Columns နဲ့ Row နှစ်ခုလုံးကို ရွေးချယ်ပါ။';
+            return;
+        }
+        const startColumn = Number(el.column.value);
+        const startRowIndex = Number(el.row.value);
+        const startValue = String(tableData[startRowIndex]?.[startColumn] ?? '').trim();
+        if (!/^\d{3}$/.test(startValue)) {
+            activeSearch = null;
+            groups = [];
+            if (el.status) el.status.textContent = 'ရွေးထားသော စမှတ် Cell တွင် ဂဏန်း ၃ လုံး မရှိပါ။';
+            renderFrequencyTable();
+            return;
+        }
+
+        const mixEnabled = Boolean(el.mixToggle && el.mixToggle.checked);
+        const ten = Number(startValue[1]);
+        const unit = Number(startValue[2]);
+        const targetLastDigit = (ten + unit) % 10;
+        activeSearch = { startColumn, startRowIndex, mode: 'back-sum' };
+        groups = findBackSumGroups(startColumn, startRowIndex + 1, startValue, mixEnabled);
+        if (el.status) {
+            el.status.textContent = 'စမှတ်: Column ' + headers[startColumn] +
+                ', Row ' + (startRowIndex + 1) + ' (' + startValue + ') | ' +
+                'နောက်ပေါင်းအတွဲ (' + ten + unit + ' / ' + unit + ten + ')' +
+                (mixEnabled ? ' | ရောရာ: ပေါင်းလဒ်နောက်ဆုံးဂဏန်း ' + targetLastDigit : '') +
+                ' | Group ' + groups.length + ' ခု တွေ့ရှိသည်။ Group တစ်ခုလျှင် Cell ၃ ခုမှ ၄ ခုအထိ ပါဝင်ပြီး Gap တစ်ခုစီကို မူလစမှတ်မှ ပြန်တွက်ထားသည်။';
+        }
+        if (el.frontRun) el.frontRun.classList.remove('is-active');
+        if (el.backRun) el.backRun.classList.remove('is-active');
+        if (el.middleRun) el.middleRun.classList.remove('is-active');
+        if (el.guRun) el.guRun.classList.remove('is-active');
+        if (el.frontSumRun) el.frontSumRun.classList.remove('is-active');
+        if (el.backSumRun) el.backSumRun.classList.add('is-active');
+        renderFrequencyTable();
+    }
+
     function renderFrequencyTable() {
         const el = getElements();
         if (!el.content || typeof headers === 'undefined' || typeof tableData === 'undefined') return;
@@ -386,12 +461,14 @@
         if (el.middleRun) el.middleRun.classList.remove('is-active');
         if (el.guRun) el.guRun.classList.remove('is-active');
         if (el.frontSumRun) el.frontSumRun.classList.add('is-active');
+        if (el.backSumRun) el.backSumRun.classList.remove('is-active');
         renderFrequencyTable();
     }
 
     function runSearch(mode) {
         if (mode === 'gu') { runGuSearch(); return; }
         if (mode === 'front-sum') { runFrontSumSearch(); return; }
+        if (mode === 'back-sum') { runBackSumSearch(); return; }
         const el = getElements();
         if (!el.column || !el.row || el.column.value === '' || el.row.value === '') {
             if (el.status) el.status.textContent = 'စမှတ်အတွက် Columns နဲ့ Row နှစ်ခုလုံးကို ရွေးချယ်ပါ။';
@@ -430,6 +507,7 @@
         if (el.middleRun) el.middleRun.classList.toggle('is-active', mode === 'middle');
         if (el.guRun) el.guRun.classList.toggle('is-active', mode === 'gu');
         if (el.frontSumRun) el.frontSumRun.classList.remove('is-active');
+        if (el.backSumRun) el.backSumRun.classList.remove('is-active');
         renderFrequencyTable();
     }
 
@@ -452,9 +530,11 @@
         if (el.middleRun) el.middleRun.addEventListener('click', () => runSearch('middle'));
         if (el.guRun) el.guRun.addEventListener('click', runGuSearch);
         if (el.frontSumRun) el.frontSumRun.addEventListener('click', runFrontSumSearch);
+        if (el.backSumRun) el.backSumRun.addEventListener('click', runBackSumSearch);
         if (el.mixToggle) el.mixToggle.addEventListener('change', () => {
             if (activeSearch && activeSearch.mode === 'gu') runGuSearch();
             else if (activeSearch && activeSearch.mode === 'front-sum') runFrontSumSearch();
+            else if (activeSearch && activeSearch.mode === 'back-sum') runBackSumSearch();
         });
         el.clear.addEventListener('click', clearResults);
         el.column.addEventListener('change', clearResults);
