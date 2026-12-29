@@ -523,7 +523,7 @@
             }
             const colorIndex = found.length % GROUP_COLORS.length;
             found.push({
-                gap, positions, values: positions.map(getCellValue),
+                gap, positions, values: positions.slice(1).map(getCellValue),
                 color: GROUP_COLORS[colorIndex], colorName: GROUP_NAMES[colorIndex],
                 estimateKey: targetKey
             });
