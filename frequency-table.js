@@ -16,6 +16,7 @@
             guRun: document.getElementById('frequencyGuButton'),
             frontSumRun: document.getElementById('frequencyFrontSumButton'),
             backSumRun: document.getElementById('frequencyBackSumButton'),
+            sameRun: document.getElementById('frequencySameButton'),
             mixToggle: document.getElementById('frequencyMixToggle'),
             clear: document.getElementById('frequencyClearButton'),
             content: document.getElementById('frequencyTableContent'),
@@ -275,6 +276,79 @@
         if (el.guRun) el.guRun.classList.remove('is-active');
         if (el.frontSumRun) el.frontSumRun.classList.remove('is-active');
         if (el.backSumRun) el.backSumRun.classList.add('is-active');
+        if (el.sameRun) el.sameRun.classList.remove('is-active');
+        renderFrequencyTable();
+    }
+
+    // လုံးတူ uses all three digits as one number, ignoring digit order.
+    // Example: 203 matches 203, 302, 032, 230, 320 and 023.
+    // The ရောရာ toggle is intentionally irrelevant to this mode.
+    function findSameGroups(startColumn, startRow, startValue) {
+        const targetDigits = startValue.split('').sort().join('');
+        const matches = value =>
+            /^\\d{3}$/.test(value) &&
+            value.split('').sort().join('') === targetDigits;
+
+        const found = [];
+        const startPosition = { row: startRow - 1, column: startColumn };
+        for (let gap = 1; ; gap++) {
+            const first = getPositionForGap(startColumn, startRow, gap);
+            const second = getPositionForGap(startColumn, startRow, gap * 2);
+            if (!first || !second) break;
+
+            const basePositions = [startPosition, first, second];
+            if (!basePositions.every(position => matches(getCellValue(position)))) continue;
+
+            const positions = basePositions.slice();
+            const fourth = getPositionForGap(startColumn, startRow, gap * 3);
+            if (fourth && matches(getCellValue(fourth))) positions.push(fourth);
+
+            const colorIndex = found.length % GROUP_COLORS.length;
+            found.push({
+                gap,
+                positions,
+                values: positions.map(getCellValue),
+                color: GROUP_COLORS[colorIndex],
+                colorName: GROUP_NAMES[colorIndex]
+            });
+        }
+        return found;
+    }
+
+    function runSameSearch() {
+        const el = getElements();
+        if (!el.column || !el.row || el.column.value === '' || el.row.value === '') {
+            if (el.status) el.status.textContent = 'လုံးတူရှာရန် Columns နဲ့ Row နှစ်ခုလုံးကို ရွေးချယ်ပါ။';
+            return;
+        }
+
+        const startColumn = Number(el.column.value);
+        const startRowIndex = Number(el.row.value);
+        const startValue = String(tableData[startRowIndex]?.[startColumn] ?? '').trim();
+        if (!/^\\d{3}$/.test(startValue)) {
+            activeSearch = null;
+            groups = [];
+            if (el.status) el.status.textContent = 'ရွေးထားသော စမှတ် Cell တွင် ဂဏန်း ၃ လုံး မရှိပါ။';
+            renderFrequencyTable();
+            return;
+        }
+
+        activeSearch = { startColumn, startRowIndex, mode: 'same' };
+        groups = findSameGroups(startColumn, startRowIndex + 1, startValue);
+        if (el.status) {
+            el.status.textContent = 'စမှတ်: Column ' + headers[startColumn] +
+                ', Row ' + (startRowIndex + 1) + ' (' + startValue + ') | ' +
+                'လုံးတူ: ဂဏန်း ၃ လုံး အစီအစဉ်မရွေး တူညီသောအတွဲများ' +
+                ' | Group ' + groups.length + ' ခု တွေ့ရှိသည်။ Group တစ်ခုလျှင် Cell ၃ ခုမှ ၄ ခုအထိ ပါဝင်သည်။ ရောရာ မသက်ဆိုင်ပါ။';
+        }
+
+        if (el.frontRun) el.frontRun.classList.remove('is-active');
+        if (el.backRun) el.backRun.classList.remove('is-active');
+        if (el.middleRun) el.middleRun.classList.remove('is-active');
+        if (el.guRun) el.guRun.classList.remove('is-active');
+        if (el.frontSumRun) el.frontSumRun.classList.remove('is-active');
+        if (el.backSumRun) el.backSumRun.classList.remove('is-active');
+        if (el.sameRun) el.sameRun.classList.add('is-active');
         renderFrequencyTable();
     }
 
@@ -419,6 +493,8 @@
         if (el.middleRun) el.middleRun.classList.remove('is-active');
         if (el.guRun) el.guRun.classList.add('is-active');
         if (el.frontSumRun) el.frontSumRun.classList.remove('is-active');
+        if (el.backSumRun) el.backSumRun.classList.remove('is-active');
+        if (el.sameRun) el.sameRun.classList.remove('is-active');
         renderFrequencyTable();
     }
 
@@ -462,6 +538,7 @@
         if (el.guRun) el.guRun.classList.remove('is-active');
         if (el.frontSumRun) el.frontSumRun.classList.add('is-active');
         if (el.backSumRun) el.backSumRun.classList.remove('is-active');
+        if (el.sameRun) el.sameRun.classList.remove('is-active');
         renderFrequencyTable();
     }
 
@@ -469,6 +546,7 @@
         if (mode === 'gu') { runGuSearch(); return; }
         if (mode === 'front-sum') { runFrontSumSearch(); return; }
         if (mode === 'back-sum') { runBackSumSearch(); return; }
+        if (mode === 'same') { runSameSearch(); return; }
         const el = getElements();
         if (!el.column || !el.row || el.column.value === '' || el.row.value === '') {
             if (el.status) el.status.textContent = 'စမှတ်အတွက် Columns နဲ့ Row နှစ်ခုလုံးကို ရွေးချယ်ပါ။';
@@ -508,6 +586,7 @@
         if (el.guRun) el.guRun.classList.toggle('is-active', mode === 'gu');
         if (el.frontSumRun) el.frontSumRun.classList.remove('is-active');
         if (el.backSumRun) el.backSumRun.classList.remove('is-active');
+        if (el.sameRun) el.sameRun.classList.remove('is-active');
         renderFrequencyTable();
     }
 
@@ -531,6 +610,7 @@
         if (el.guRun) el.guRun.addEventListener('click', runGuSearch);
         if (el.frontSumRun) el.frontSumRun.addEventListener('click', runFrontSumSearch);
         if (el.backSumRun) el.backSumRun.addEventListener('click', runBackSumSearch);
+        if (el.sameRun) el.sameRun.addEventListener('click', runSameSearch);
         if (el.mixToggle) el.mixToggle.addEventListener('change', () => {
             if (activeSearch && activeSearch.mode === 'gu') runGuSearch();
             else if (activeSearch && activeSearch.mode === 'front-sum') runFrontSumSearch();
