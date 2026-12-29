@@ -272,6 +272,8 @@
         const ten = Number(startValue[1]);
         const unit = Number(startValue[2]);
         const targetLastDigit = (ten + unit) % 10;
+        estimateReport = null;
+        selectedEstimateGroupIndex = null;
         activeSearch = { startColumn, startRowIndex, mode: 'back-sum' };
         groups = findBackSumGroups(startColumn, startRowIndex + 1, startValue, mixEnabled);
         if (el.status) {
@@ -365,6 +367,8 @@
             return;
         }
 
+        estimateReport = null;
+        selectedEstimateGroupIndex = null;
         activeSearch = { startColumn, startRowIndex, mode: 'same' };
         groups = findSameGroups(startColumn, startRowIndex + 1, startValue);
         if (el.status) {
@@ -388,49 +392,60 @@
         const el = getElements();
         if (!el.report) return;
         el.report.replaceChildren();
-        if (!(el.estimateToggle && el.estimateToggle.checked) ||
-            !estimateReport || !activeSearch || !activeSearch.estimate) {
+
+        if (!activeSearch || !groups.length && !estimateReport) {
+            el.report.hidden = true;
+            return;
+        }
+
+        const isEstimate = Boolean(activeSearch.estimate);
+        if (isEstimate && !estimateReport) {
             el.report.hidden = true;
             return;
         }
         el.report.hidden = false;
-        const modes = [
-            ['front', 'ရှေ့'], ['back', 'နောက်'], ['middle', 'လယ်'],
-            ['gu', 'ဂွ'], ['front-sum', 'ရှေ့ပေါင်း'],
-            ['back-sum', 'နောက်ပေါင်း'], ['same', 'လုံးတူ']
-        ];
-        const modeBar = document.createElement('div');
-        modeBar.className = 'frequency-estimate-mode-report';
-        modeBar.style.display = 'flex';
-        modeBar.style.flexWrap = 'wrap';
-        modeBar.style.gap = '6px';
-        modeBar.style.margin = '8px 0';
-        modes.forEach(([mode, label]) => {
-            const modeGroups = estimateReport.groupsByMode[mode] || [];
-            const button = document.createElement('button');
-            button.type = 'button';
-            button.className = 'frequency-mode-button frequency-report-mode-button' +
-                (activeSearch.mode === mode ? ' is-active' : '');
-            button.textContent = label + ' (' + modeGroups.length + ')';
-            button.addEventListener('click', () => {
-                activeSearch.mode = mode;
-                groups = modeGroups;
-                selectedEstimateGroupIndex = null;
-                const controls = [
-                    [el.frontRun, 'front'], [el.backRun, 'back'], [el.middleRun, 'middle'],
-                    [el.guRun, 'gu'], [el.frontSumRun, 'front-sum'],
-                    [el.backSumRun, 'back-sum'], [el.sameRun, 'same']
-                ];
-                controls.forEach(([control, key]) => {
-                    if (control) control.classList.toggle('is-active', key === mode);
+
+        // Estimate mode keeps its seven-mode selector. In normal mode,
+        // the report follows whichever of the seven search buttons was used.
+        if (isEstimate) {
+            const modes = [
+                ['front', 'ရှေ့'], ['back', 'နောက်'], ['middle', 'လယ်'],
+                ['gu', 'ဂွ'], ['front-sum', 'ရှေ့ပေါင်း'],
+                ['back-sum', 'နောက်ပေါင်း'], ['same', 'လုံးတူ']
+            ];
+            const modeBar = document.createElement('div');
+            modeBar.className = 'frequency-estimate-mode-report';
+            modeBar.style.display = 'flex';
+            modeBar.style.flexWrap = 'wrap';
+            modeBar.style.gap = '6px';
+            modeBar.style.margin = '8px 0';
+            modes.forEach(([mode, label]) => {
+                const modeGroups = estimateReport.groupsByMode[mode] || [];
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.className = 'frequency-mode-button frequency-report-mode-button' +
+                    (activeSearch.mode === mode ? ' is-active' : '');
+                button.textContent = label + ' (' + modeGroups.length + ')';
+                button.addEventListener('click', () => {
+                    activeSearch.mode = mode;
+                    groups = modeGroups;
+                    selectedEstimateGroupIndex = null;
+                    const controls = [
+                        [el.frontRun, 'front'], [el.backRun, 'back'], [el.middleRun, 'middle'],
+                        [el.guRun, 'gu'], [el.frontSumRun, 'front-sum'],
+                        [el.backSumRun, 'back-sum'], [el.sameRun, 'same']
+                    ];
+                    controls.forEach(([control, key]) => {
+                        if (control) control.classList.toggle('is-active', key === mode);
+                    });
+                    if (el.status) el.status.textContent = 'ခန့်မှန်း ON | ' + label +
+                        ' | Group ' + groups.length + ' ခု တွေ့ရှိသည်။';
+                    renderFrequencyTable();
                 });
-                if (el.status) el.status.textContent = 'ခန့်မှန်း ON | ' + label +
-                    ' | Group ' + groups.length + ' ခု တွေ့ရှိသည်။';
-                renderFrequencyTable();
+                modeBar.appendChild(button);
             });
-            modeBar.appendChild(button);
-        });
-        el.report.appendChild(modeBar);
+            el.report.appendChild(modeBar);
+        }
 
         const groupList = document.createElement('div');
         groupList.className = 'frequency-estimate-group-report';
@@ -438,7 +453,9 @@
         groupList.style.flexWrap = 'wrap';
         groupList.style.gap = '6px';
         groupList.style.margin = '6px 0 10px';
-        const activeGroups = estimateReport.groupsByMode[activeSearch.mode] || [];
+        const activeGroups = isEstimate
+            ? (estimateReport.groupsByMode[activeSearch.mode] || [])
+            : groups;
         activeGroups.forEach((group, index) => {
             const button = document.createElement('button');
             button.type = 'button';
@@ -682,6 +699,8 @@
         const hundred = Number(startValue[0]);
         const unit = Number(startValue[2]);
         const targetSum = hundred + unit;
+        estimateReport = null;
+        selectedEstimateGroupIndex = null;
         activeSearch = { startColumn, startRowIndex, mode: 'gu' };
         groups = findGuGroups(startColumn, startRowIndex + 1, startValue, mixEnabled);
 
@@ -727,6 +746,8 @@
         const hundred = Number(startValue[0]);
         const ten = Number(startValue[1]);
         const targetSum = hundred + ten;
+        estimateReport = null;
+        selectedEstimateGroupIndex = null;
         activeSearch = { startColumn, startRowIndex, mode: 'front-sum' };
         groups = findFrontSumGroups(startColumn, startRowIndex + 1, startValue, mixEnabled);
 
@@ -772,6 +793,8 @@
             return;
         }
 
+        estimateReport = null;
+        selectedEstimateGroupIndex = null;
         activeSearch = { startColumn, startRowIndex, mode };
         estimateReport = null;
         selectedEstimateGroupIndex = null;
