@@ -286,7 +286,7 @@
     function findSameGroups(startColumn, startRow, startValue) {
         const targetDigits = startValue.split('').sort().join('');
         const matches = value =>
-            /^\\d{3}$/.test(value) &&
+            /^\d{3}$/.test(value) &&
             value.split('').sort().join('') === targetDigits;
 
         const found = [];
@@ -325,7 +325,7 @@
         const startColumn = Number(el.column.value);
         const startRowIndex = Number(el.row.value);
         const startValue = String(tableData[startRowIndex]?.[startColumn] ?? '').trim();
-        if (!/^\\d{3}$/.test(startValue)) {
+        if (!/^\d{3}$/.test(startValue)) {
             activeSearch = null;
             groups = [];
             if (el.status) el.status.textContent = 'ရွေးထားသော စမှတ် Cell တွင် ဂဏန်း ၃ လုံး မရှိပါ။';
