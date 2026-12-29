@@ -823,10 +823,10 @@
         }
         if (el.downloadStatus) el.downloadStatus.textContent = '4K PNG ပုံကို ပြင်ဆင်နေသည်။';
 
-        let svgUrl = '';
         try {
-            // Draw the table as native SVG shapes and text only. This avoids
-            // embedding external page resources and keeps the canvas exportable.
+            // Paint directly with Canvas 2D primitives. No SVG, images,
+            // foreignObject, CSS backgrounds, or external resources are drawn,
+            // so the canvas remains origin-clean and can always be exported.
             const rows = Array.from(table.querySelectorAll('tr'));
             if (!rows.length) throw new Error('Table Row မတွေ့ပါ။');
 
@@ -841,9 +841,12 @@
                     color: style.color || '#000000',
                     fontSize: parseFloat(style.fontSize) || 12,
                     fontWeight: style.fontWeight || '400',
-                    fontFamily: style.fontFamily || 'Arial, sans-serif',
-                    borderColor: style.borderColor || '#444444',
-                    borderWidth: Math.max(0.5, parseFloat(style.borderTopWidth) || 1)
+                    fontFamily: style.fontFamily || 'sans-serif',
+                    borderColor: style.borderTopColor || '#444444',
+                    borderWidth: Math.max(0.5, parseFloat(style.borderTopWidth) || 1),
+                    textAlign: style.textAlign || 'center',
+                    paddingLeft: parseFloat(style.paddingLeft) || 0,
+                    paddingRight: parseFloat(style.paddingRight) || 0
                 };
             }));
 
@@ -856,132 +859,101 @@
             if (!tableWidth || !tableHeight) throw new Error('Table အရွယ်အစားကို မဖတ်နိုင်ပါ။');
 
             const padding = 24;
-            const svgWidth = tableWidth + padding * 2;
-            const svgHeight = tableHeight + padding * 2;
-            const outputHeight = Math.ceil(svgHeight * 3840 / svgWidth);
+            const logicalWidth = tableWidth + padding * 2;
+            const logicalHeight = tableHeight + padding * 2;
+            const scale = 3840 / logicalWidth;
+            const outputHeight = Math.ceil(logicalHeight * scale);
             if (outputHeight > 32767) {
                 throw new Error('Table အလွန်ရှည်နေသောကြောင့် ပုံတစ်ပုံတည်းဖြင့် 4K PNG ထုတ်ရန် Browser အမြင့်ကန့်သတ်ချက်ကို ကျော်နေသည်။');
             }
 
-            const ns = 'http://www.w3.org/2000/svg';
-            const svg = document.createElementNS(ns, 'svg');
-            svg.setAttribute('xmlns', ns);
-            svg.setAttribute('width', '3840');
-            svg.setAttribute('height', String(outputHeight));
-            svg.setAttribute('viewBox', '0 0 ' + svgWidth + ' ' + svgHeight);
-
-            const background = document.createElementNS(ns, 'rect');
-            background.setAttribute('x', '0');
-            background.setAttribute('y', '0');
-            background.setAttribute('width', String(svgWidth));
-            background.setAttribute('height', String(svgHeight));
-            background.setAttribute('fill', '#ffffff');
-            svg.appendChild(background);
+            const canvas = document.createElement('canvas');
+            canvas.width = 3840;
+            canvas.height = outputHeight;
+            const context = canvas.getContext('2d', { alpha: false });
+            if (!context) throw new Error('PNG Canvas ကို ဖန်တီးမရပါ။');
+            context.setTransform(scale, 0, 0, scale, 0, 0);
+            context.fillStyle = '#ffffff';
+            context.fillRect(0, 0, logicalWidth, logicalHeight);
+            context.textAlign = 'center';
+            context.textBaseline = 'middle';
 
             let y = padding;
             cellMetrics.forEach(row => {
                 let x = padding;
                 const rowHeight = Math.max(...row.map(cell => cell.height), 1);
                 row.forEach(cell => {
-                    const rect = document.createElementNS(ns, 'rect');
-                    rect.setAttribute('x', String(x));
-                    rect.setAttribute('y', String(y));
-                    rect.setAttribute('width', String(cell.width));
-                    rect.setAttribute('height', String(rowHeight));
-                    rect.setAttribute('fill', cell.background);
-                    rect.setAttribute('stroke', cell.borderColor);
-                    rect.setAttribute('stroke-width', String(cell.borderWidth));
-                    svg.appendChild(rect);
+                    context.fillStyle = cell.background;
+                    context.fillRect(x, y, cell.width, rowHeight);
+
+                    context.strokeStyle = cell.borderColor;
+                    context.lineWidth = cell.borderWidth;
+                    context.strokeRect(x, y, cell.width, rowHeight);
 
                     if (cell.text) {
-                        const textNode = document.createElementNS(ns, 'text');
-                        textNode.setAttribute('x', String(x + cell.width / 2));
-                        textNode.setAttribute('y', String(y + rowHeight / 2));
-                        textNode.setAttribute('fill', cell.color);
-                        textNode.setAttribute('font-family', cell.fontFamily);
-                        textNode.setAttribute('font-size', String(cell.fontSize));
-                        textNode.setAttribute('font-weight', cell.fontWeight);
-                        textNode.setAttribute('text-anchor', 'middle');
-                        textNode.setAttribute('dominant-baseline', 'middle');
-                        textNode.textContent = cell.text;
-                        svg.appendChild(textNode);
+                        context.fillStyle = cell.color;
+                        context.font = cell.fontWeight + ' ' + cell.fontSize + 'px ' + cell.fontFamily;
+                        const align = cell.textAlign === 'left' ? 'left' :
+                            cell.textAlign === 'right' ? 'right' : 'center';
+                        context.textAlign = align;
+                        const textX = align === 'left' ? x + cell.paddingLeft + 2 :
+                            align === 'right' ? x + cell.width - cell.paddingRight - 2 :
+                            x + cell.width / 2;
+                        context.fillText(cell.text, textX, y + rowHeight / 2,
+                            Math.max(1, cell.width - cell.paddingLeft - cell.paddingRight - 4));
                     }
                     x += cell.width;
                 });
                 y += rowHeight;
             });
 
+            // Preserve the existing group connector lines.
             const liveLines = el.content.querySelector('.frequency-lines');
             if (liveLines) {
+                context.save();
+                context.translate(padding, padding);
                 Array.from(liveLines.children).forEach(sourceLine => {
-                    const line = document.createElementNS(ns, 'line');
-                    ['x1', 'y1', 'x2', 'y2', 'stroke', 'stroke-width', 'stroke-linecap'].forEach(name => {
-                        const value = sourceLine.getAttribute(name);
-                        if (value !== null) line.setAttribute(name, value);
-                    });
-                    line.setAttribute('transform', 'translate(' + padding + ' ' + padding + ')');
-                    svg.appendChild(line);
+                    const x1 = Number(sourceLine.getAttribute('x1'));
+                    const y1 = Number(sourceLine.getAttribute('y1'));
+                    const x2 = Number(sourceLine.getAttribute('x2'));
+                    const y2 = Number(sourceLine.getAttribute('y2'));
+                    if (![x1, y1, x2, y2].every(Number.isFinite)) return;
+                    context.beginPath();
+                    context.moveTo(x1, y1);
+                    context.lineTo(x2, y2);
+                    context.strokeStyle = sourceLine.getAttribute('stroke') || '#000000';
+                    context.lineWidth = parseFloat(sourceLine.getAttribute('stroke-width')) || 1;
+                    context.lineCap = sourceLine.getAttribute('stroke-linecap') || 'butt';
+                    context.stroke();
                 });
+                context.restore();
             }
 
-            const serialized = new XMLSerializer().serializeToString(svg);
-            const svgBlob = new Blob([serialized], { type: 'image/svg+xml;charset=utf-8' });
-            svgUrl = URL.createObjectURL(svgBlob);
-
-            const image = new Image();
-            image.onload = () => {
-                try {
-                    const canvas = document.createElement('canvas');
-                    canvas.width = 3840;
-                    canvas.height = outputHeight;
-                    const context = canvas.getContext('2d');
-                    if (!context) throw new Error('PNG Canvas ကို ဖန်တီးမရပါ။');
-                    context.fillStyle = '#ffffff';
-                    context.fillRect(0, 0, canvas.width, canvas.height);
-                    context.imageSmoothingEnabled = true;
-                    context.imageSmoothingQuality = 'high';
-                    context.drawImage(image, 0, 0, canvas.width, canvas.height);
-
-                    canvas.toBlob(blob => {
-                        if (!blob) {
-                            if (el.downloadStatus) el.downloadStatus.textContent = 'PNG ဖိုင် မထုတ်နိုင်ပါ။';
-                            return;
-                        }
-                        const pngUrl = URL.createObjectURL(blob);
-                        const link = document.createElement('a');
-                        link.href = pngUrl;
-                        link.download = 'frequency-table-4k.png';
-                        document.body.appendChild(link);
-                        link.click();
-                        link.remove();
-                        setTimeout(() => URL.revokeObjectURL(pngUrl), 1500);
-                        if (el.downloadStatus) el.downloadStatus.textContent =
-                            '4K PNG သိမ်းပြီးပါပြီ — 3840 × ' + outputHeight + ' pixels။';
-                    }, 'image/png');
-                } catch (error) {
+            // This canvas has only locally-issued 2D drawing operations;
+            // no drawImage() or external image/font data can taint it.
+            canvas.toBlob(blob => {
+                if (!blob) {
+                    if (el.downloadStatus) el.downloadStatus.textContent = 'PNG ဖိုင် မထုတ်နိုင်ပါ။';
+                } else {
+                    const pngUrl = URL.createObjectURL(blob);
+                    const link = document.createElement('a');
+                    link.href = pngUrl;
+                    link.download = 'frequency-table-4k.png';
+                    document.body.appendChild(link);
+                    link.click();
+                    link.remove();
+                    setTimeout(() => URL.revokeObjectURL(pngUrl), 1500);
                     if (el.downloadStatus) el.downloadStatus.textContent =
-                        error && error.message ? error.message : 'PNG ဖိုင် မထုတ်နိုင်ပါ။';
-                } finally {
-                    if (svgUrl) URL.revokeObjectURL(svgUrl);
-                    if (el.downloadButton) {
-                        el.downloadButton.disabled = false;
-                        el.downloadButton.textContent = '4K PNG Download';
-                    }
+                        '4K PNG သိမ်းပြီးပါပြီ — 3840 × ' + outputHeight + ' pixels။';
                 }
-            };
-            image.onerror = () => {
-                if (el.downloadStatus) el.downloadStatus.textContent = 'SVG ပုံ Render မလုပ်နိုင်ပါ။';
-                if (svgUrl) URL.revokeObjectURL(svgUrl);
                 if (el.downloadButton) {
                     el.downloadButton.disabled = false;
                     el.downloadButton.textContent = '4K PNG Download';
                 }
-            };
-            image.src = svgUrl;
+            }, 'image/png');
         } catch (error) {
             if (el.downloadStatus) el.downloadStatus.textContent =
                 error && error.message ? error.message : 'Download မအောင်မြင်ပါ။';
-            if (svgUrl) URL.revokeObjectURL(svgUrl);
             if (el.downloadButton) {
                 el.downloadButton.disabled = false;
                 el.downloadButton.textContent = '4K PNG Download';
