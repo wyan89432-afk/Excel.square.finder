@@ -553,7 +553,12 @@
                 centers.forEach(point => {
                     point.cell.classList.add('frequency-group-cell');
                     if (!point.cell.dataset.frequencyColored) {
-                        point.cell.style.backgroundColor = group.color;
+                        point.cell.style.setProperty('background-color', group.color, 'important');
+                        point.cell.style.setProperty('opacity', '1', 'important');
+                        point.cell.style.setProperty('filter', 'none', 'important');
+                        if (group.color.toUpperCase() === '#FFFF00') {
+                            point.cell.classList.add('frequency-group-yellow');
+                        }
                         point.cell.style.outlineColor = group.color;
                         point.cell.dataset.frequencyColored = 'true';
                     }
