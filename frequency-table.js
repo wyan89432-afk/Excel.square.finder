@@ -283,6 +283,23 @@
     // လုံးတူ uses all three digits as one number, ignoring digit order.
     // Example: 203 matches 203, 302, 032, 230, 320 and 023.
     // The ရောရာ toggle is intentionally irrelevant to this mode.
+    // လုံးတူ mode walks through the full column height, not only the selected row.
+    // Gap N means N empty cells between matches, so the distance is N + 1.
+    function getSamePositionAtOffset(startColumn, startRowOneBased, offset) {
+        const rowCount = tableData.length;
+        if (!rowCount) return null;
+        const startLinear = startColumn * rowCount + (startRowOneBased - 1);
+        const targetLinear = startLinear - offset;
+        if (targetLinear < 0) return null;
+        return {
+            row: targetLinear % rowCount,
+            column: Math.floor(targetLinear / rowCount)
+        };
+    }
+
+    // All three digits match as a multiset; digit order is ignored.
+    // Example: 203 matches 203, 302, 032, 230, 320 and 023.
+    // This mode intentionally ignores the ရောရာ toggle.
     function findSameGroups(startColumn, startRow, startValue) {
         const targetDigits = startValue.split('').sort().join('');
         const matches = value =>
@@ -291,16 +308,18 @@
 
         const found = [];
         const startPosition = { row: startRow - 1, column: startColumn };
+
         for (let gap = 1; ; gap++) {
-            const first = getPositionForGap(startColumn, startRow, gap);
-            const second = getPositionForGap(startColumn, startRow, gap * 2);
+            const step = gap + 1;
+            const first = getSamePositionAtOffset(startColumn, startRow, step);
+            const second = getSamePositionAtOffset(startColumn, startRow, step * 2);
             if (!first || !second) break;
 
             const basePositions = [startPosition, first, second];
             if (!basePositions.every(position => matches(getCellValue(position)))) continue;
 
             const positions = basePositions.slice();
-            const fourth = getPositionForGap(startColumn, startRow, gap * 3);
+            const fourth = getSamePositionAtOffset(startColumn, startRow, step * 3);
             if (fourth && matches(getCellValue(fourth))) positions.push(fourth);
 
             const colorIndex = found.length % GROUP_COLORS.length;
@@ -314,6 +333,7 @@
         }
         return found;
     }
+
 
     function runSameSearch() {
         const el = getElements();
