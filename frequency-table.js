@@ -18,6 +18,7 @@
             backSumRun: document.getElementById('frequencyBackSumButton'),
             sameRun: document.getElementById('frequencySameButton'),
             mixToggle: document.getElementById('frequencyMixToggle'),
+            estimateToggle: document.getElementById('frequencyEstimateToggle'),
             clear: document.getElementById('frequencyClearButton'),
             content: document.getElementById('frequencyTableContent'),
             status: document.getElementById('frequencyStartInfo'),
@@ -246,6 +247,7 @@
 
     function runBackSumSearch() {
         const el = getElements();
+        if (el.estimateToggle && el.estimateToggle.checked) { runEstimateSearch('back-sum'); return; }
         if (!el.column || !el.row || el.column.value === '' || el.row.value === '') {
             if (el.status) el.status.textContent = 'နောက်ပေါင်းရှာရန် Columns နဲ့ Row နှစ်ခုလုံးကို ရွေးချယ်ပါ။';
             return;
@@ -341,6 +343,7 @@
 
     function runSameSearch() {
         const el = getElements();
+        if (el.estimateToggle && el.estimateToggle.checked) { runEstimateSearch('same'); return; }
         if (!el.column || !el.row || el.column.value === '' || el.row.value === '') {
             if (el.status) el.status.textContent = 'လုံးတူရှာရန် Columns နဲ့ Row နှစ်ခုလုံးကို ရွေးချယ်ပါ။';
             return;
@@ -479,8 +482,93 @@
     }
 
     // Dedicated Gu search path, isolated from front/back/middle modes.
+    // Estimate mode uses the selected cell only as a gap origin. Its value is never read.
+    function getEstimateKey(value, mode, mixEnabled) {
+        if (!/^\d{3}$/.test(value)) return null;
+        if (mode === 'front') return value[0];
+        if (mode === 'back') return value[2];
+        if (mode === 'middle') return value[1];
+        if (mode === 'same') return value.split('').sort().join('');
+        let pair;
+        if (mode === 'gu') pair = [value[0], value[2]];
+        else if (mode === 'front-sum') pair = [value[0], value[1]];
+        else if (mode === 'back-sum') pair = [value[1], value[2]];
+        else return null;
+        if (mixEnabled) return String(Number(pair[0]) + Number(pair[1]));
+        return pair.sort().join('');
+    }
+
+    function findEstimateGroups(startColumn, startRow, mode, mixEnabled) {
+        const found = [];
+        const startPosition = { row: startRow - 1, column: startColumn };
+        const sameMode = mode === 'same';
+        for (let gap = 1; ; gap++) {
+            const step = sameMode ? gap + 1 : gap;
+            const first = sameMode
+                ? getSamePositionAtOffset(startColumn, startRow, step)
+                : getPositionForGap(startColumn, startRow, step);
+            const second = sameMode
+                ? getSamePositionAtOffset(startColumn, startRow, step * 2)
+                : getPositionForGap(startColumn, startRow, step * 2);
+            if (!first || !second) break;
+            const targetKey = getEstimateKey(getCellValue(first), mode, mixEnabled);
+            const secondKey = getEstimateKey(getCellValue(second), mode, mixEnabled);
+            if (targetKey === null || secondKey === null || targetKey !== secondKey) continue;
+            const positions = [startPosition, first, second];
+            const fourth = sameMode
+                ? getSamePositionAtOffset(startColumn, startRow, step * 3)
+                : getPositionForGap(startColumn, startRow, step * 3);
+            if (fourth && getEstimateKey(getCellValue(fourth), mode, mixEnabled) === targetKey) {
+                positions.push(fourth);
+            }
+            const colorIndex = found.length % GROUP_COLORS.length;
+            found.push({
+                gap, positions, values: positions.map(getCellValue),
+                color: GROUP_COLORS[colorIndex], colorName: GROUP_NAMES[colorIndex],
+                estimateKey: targetKey
+            });
+        }
+        return found;
+    }
+
+    function runEstimateSearch(mode) {
+        const el = getElements();
+        if (!el.column || !el.row || el.column.value === '' || el.row.value === '') {
+            if (el.status) el.status.textContent = 'ခန့်မှန်းရှာရန် Columns နဲ့ Row နှစ်ခုလုံးကို ရွေးချယ်ပါ။';
+            return;
+        }
+        const startColumn = Number(el.column.value);
+        const startRowIndex = Number(el.row.value);
+        const mixEnabled = Boolean(el.mixToggle && el.mixToggle.checked);
+        activeSearch = { startColumn, startRowIndex, mode };
+        groups = findEstimateGroups(startColumn, startRowIndex + 1, mode, mixEnabled);
+        const labels = {
+            front: 'ရှေ့', back: 'နောက်', middle: 'လယ်', gu: 'ဂွ',
+            'front-sum': 'ရှေ့ပေါင်း', 'back-sum': 'နောက်ပေါင်း', same: 'လုံးတူ'
+        };
+        const modeButtons = [
+            [el.frontRun, 'front'], [el.backRun, 'back'], [el.middleRun, 'middle'],
+            [el.guRun, 'gu'], [el.frontSumRun, 'front-sum'],
+            [el.backSumRun, 'back-sum'], [el.sameRun, 'same']
+        ];
+        modeButtons.forEach(([button, buttonMode]) => {
+            if (button) button.classList.toggle('is-active', buttonMode === mode);
+        });
+        if (el.status) {
+            const mixText = ['gu', 'front-sum', 'back-sum'].includes(mode)
+                ? (mixEnabled ? ' | ရောရာ ON: သက်ဆိုင်ရာ ဂဏန်းနှစ်လုံး ပေါင်းလဒ်အပြည့်တူ' : ' | ရောရာ OFF: အတွဲအစဉ်မရွေး တူ')
+                : '';
+            el.status.textContent = 'ခန့်မှန်း ON | စမှတ်: Column ' + headers[startColumn] +
+                ', Row ' + (startRowIndex + 1) + ' (Gap အတွက်သာ၊ Number မယူပါ) | ' +
+                labels[mode] + mixText + ' | Group ' + groups.length +
+                ' ခု တွေ့ရှိသည်။ စမှတ်မပါသော ကျန် Cell ၂ ခု သို့မဟုတ် ၃ ခုကိုသာ နှိုင်းယှဉ်ထားသည်။';
+        }
+        renderFrequencyTable();
+    }
+
     function runGuSearch() {
         const el = getElements();
+        if (el.estimateToggle && el.estimateToggle.checked) { runEstimateSearch('gu'); return; }
         if (!el.column || !el.row || el.column.value === '' || el.row.value === '') {
             if (el.status) el.status.textContent = 'ဂွရှာရန် Columns နဲ့ Row နှစ်ခုလုံးကို ရွေးချယ်ပါ။';
             return;
@@ -525,6 +613,7 @@
     // Dedicated front-sum mode; kept separate from front/back/middle/Gu.
     function runFrontSumSearch() {
         const el = getElements();
+        if (el.estimateToggle && el.estimateToggle.checked) { runEstimateSearch('front-sum'); return; }
         if (!el.column || !el.row || el.column.value === '' || el.row.value === '') {
             if (el.status) el.status.textContent = 'ရှေ့ပေါင်းရှာရန် Columns နဲ့ Row နှစ်ခုလုံးကို ရွေးချယ်ပါ။';
             return;
@@ -567,6 +656,8 @@
     }
 
     function runSearch(mode) {
+        const estimateToggle = getElements().estimateToggle;
+        if (estimateToggle && estimateToggle.checked) { runEstimateSearch(mode); return; }
         if (mode === 'gu') { runGuSearch(); return; }
         if (mode === 'front-sum') { runFrontSumSearch(); return; }
         if (mode === 'back-sum') { runBackSumSearch(); return; }
@@ -636,9 +727,10 @@
         if (el.backSumRun) el.backSumRun.addEventListener('click', runBackSumSearch);
         if (el.sameRun) el.sameRun.addEventListener('click', runSameSearch);
         if (el.mixToggle) el.mixToggle.addEventListener('change', () => {
-            if (activeSearch && activeSearch.mode === 'gu') runGuSearch();
-            else if (activeSearch && activeSearch.mode === 'front-sum') runFrontSumSearch();
-            else if (activeSearch && activeSearch.mode === 'back-sum') runBackSumSearch();
+            if (activeSearch) runSearch(activeSearch.mode);
+        });
+        if (el.estimateToggle) el.estimateToggle.addEventListener('change', () => {
+            if (activeSearch) runSearch(activeSearch.mode);
         });
         el.clear.addEventListener('click', clearResults);
         el.column.addEventListener('change', clearResults);
