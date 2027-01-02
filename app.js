@@ -612,6 +612,8 @@ function runColorMapGapSearch(direction) {
         return;
     }
     colorMapGapDirection = direction;
+    document.getElementById('colorMapGapSearchLeft')?.classList.toggle('is-active', direction === 'forward');
+    document.getElementById('colorMapGapSearchRight')?.classList.toggle('is-active', direction === 'backward');
     colorMapGapGroups = findColorMapGapGroups(direction);
     activeColorMapGapGroup = null;
     renderColorMapGapGroupList();
@@ -625,6 +627,8 @@ function clearColorMapGapSearch() {
     colorMapGapGroups = [];
     activeColorMapGapGroup = null;
     colorMapGapDirection = null;
+    document.getElementById('colorMapGapSearchLeft')?.classList.remove('is-active');
+    document.getElementById('colorMapGapSearchRight')?.classList.remove('is-active');
     renderColorMapGapGroupList();
     setColorMapGapStatus('');
 }
