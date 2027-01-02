@@ -555,13 +555,16 @@ function getAdditionGapMatchSets() {
 }
 
 function getColorMapGapCells() {
-    const matchSets = getAdditionGapMatchSets();
-    if (!matchSets) return null;
+    // The directional gap search is driven exclusively by the three pairs
+    // entered in the Color Map search bar (yellow, green, red).
+    const entries = colorMapNumberSearch && colorMapNumberSearch.entries;
+    if (!Array.isArray(entries) || entries.length !== 3 ||
+        entries.some(entry => !(entry.matchSet instanceof Set))) return null;
     const cells = [[], [], []];
     tableData.forEach((row, ri) => row.forEach((value, ci) => {
         const normalized = String(value ?? '').trim().padStart(3, '0');
-        matchSets.forEach((matchSet, index) => {
-            if (matchSet.has(normalized)) {
+        entries.forEach((entry, index) => {
+            if (entry.matchSet.has(normalized)) {
                 cells[index].push({ row: ri, col: ci, number: normalized });
             }
         });
@@ -681,16 +684,12 @@ function setupColorMapGapSearch() {
 }
 
 function runColorMapGapSearch(direction) {
-    if (!additionSearch.mode || !Array.isArray(additionSearch.numbers) || additionSearch.numbers.length !== 3) {
+    const entries = colorMapNumberSearch && colorMapNumberSearch.entries;
+    if (!Array.isArray(entries) || entries.length !== 3 ||
+        entries.some(entry => !(entry.matchSet instanceof Set))) {
         clearColorMapGapSearch();
         renderColorMapTable();
-        setColorMapGapStatus('ပေါင်းခြင်း Table ရှိ Search Bar တွင် Number ၃ ခုထည့်ပြီး Search ခလုတ်တစ်ခုကို ရွေးပါ။ ထို့နောက် Color Map ရှိ ဘယ်/ညာကို နှိပ်ပါ။');
-        return;
-    }
-    if (additionMixEnabled && additionSearch.mode === 'all') {
-        clearColorMapGapSearch();
-        renderColorMapTable();
-        setColorMapGapStatus('ရောရာ ON ဖြစ်နေချိန် ရှေ့+နောက်+ဂွ ပေါင်းခြင်းဖြင့် ဘယ်/ညာ ရှာမရပါ။ ပထမ ၃ မျိုးထဲမှ ရွေးပါ။');
+        setColorMapGapStatus('Color Map Search Bar တွင် Number ၃ ခု ထည့်ပြီး Search လုပ်ပါ။ ထို့နောက် ဘယ်/ညာ ခလုတ်ကို နှိပ်ပါ။');
         return;
     }
     colorMapGapDirection = direction;
