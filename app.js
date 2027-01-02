@@ -542,31 +542,38 @@ function getColorMapGapCells() {
     return cells;
 }
 
+function getColorMapCellAfterGap(from, gap, direction, leftBoundary, rightBoundary) {
+    const rowCount = tableData.length;
+    if (!rowCount || !from || !Number.isFinite(gap) || gap <= 0) return null;
+    const startIndex = from.col * rowCount + from.row;
+    const targetIndex = startIndex + (direction === 'forward' ? gap : -gap);
+    const targetCol = Math.floor(targetIndex / rowCount);
+    const targetRow = targetIndex % rowCount;
+    if (targetIndex < 0 || targetCol < leftBoundary || targetCol > rightBoundary ||
+        targetRow < 0 || targetRow >= rowCount) return null;
+    const value = tableData[targetRow] && tableData[targetRow][targetCol];
+    if (value === undefined || value === null || String(value).trim() === '') return null;
+    return { row: targetRow, col: targetCol, number: String(value).trim().padStart(3, '0') };
+}
+
 function findColorMapGapGroups(direction) {
     const groups = [];
     const cells = getColorMapGapCells();
     if (!cells) return groups;
 
-    // The table headers are not numbered from left to right. The header
-    // labelled "69" is the left boundary; the latest column is the
-    // rightmost array index. The right button scans from latest back to 69.
+    // Header 69 is the left boundary; the last table column is the Latest edge.
     const column69Index = headers.findIndex(header => String(header).trim() === '69');
     const latestColumnIndex = headers.length - 1;
     if (column69Index < 0 || latestColumnIndex < 0) return groups;
 
     const leftBoundary = Math.min(column69Index, latestColumnIndex);
     const rightBoundary = Math.max(column69Index, latestColumnIndex);
-    const inRange = cell =>
-        cell.col >= leftBoundary && cell.col <= rightBoundary;
-
+    const inRange = cell => cell.col >= leftBoundary && cell.col <= rightBoundary;
     const sortInScanDirection = (a, b) => direction === 'forward'
         ? a.col - b.col || a.row - b.row
         : b.col - a.col || a.row - b.row;
 
-    // Left button: scan left-to-right.
-    // Right button: scan from the latest (rightmost) column back to header 69.
     const yellowCells = cells[0].filter(inRange).slice().sort(sortInScanDirection);
-
     yellowCells.forEach(yellow => {
         const greens = cells[1].filter(green => {
             if (!inRange(green)) return false;
@@ -582,9 +589,12 @@ function findColorMapGapGroups(direction) {
                 return redGap === gap && redGap > 0;
             }).sort(sortInScanDirection);
 
-            reds.forEach(red => groups.push({
-                yellow, green, red, gap, direction
-            }));
+            reds.forEach(red => {
+                // The fourth point is the cell exactly one more Same Gap
+                // beyond Red in the active scan direction. Its own color is irrelevant.
+                const blue = getColorMapCellAfterGap(red, gap, direction, leftBoundary, rightBoundary);
+                if (blue) groups.push({ yellow, green, red, blue, gap, direction });
+            });
         });
     });
     return groups;
@@ -674,9 +684,9 @@ function drawColorMapGapConnections(wrapper, table) {
         };
     };
     groups.forEach(group => {
-        const a = point(group.yellow), b = point(group.green), c = point(group.red);
-        if (!a || !b || !c) return;
-        [ [a,b], [b,c] ].forEach(([start,end]) => {
+        const a = point(group.yellow), b = point(group.green), c = point(group.red), d = point(group.blue);
+        if (!a || !b || !c || !d) return;
+        [ [a,b], [b,c], [c,d] ].forEach(([start,end]) => {
             const line = document.createElementNS(svgNS, 'line');
             line.setAttribute('x1', String(start.x));
             line.setAttribute('y1', String(start.y));
