@@ -469,6 +469,13 @@ function renderColorMapTable() {
                 td.style.fontWeight = 'bold';
                 td.title = normalizedValue + ' — ' + highlights.map(item => item.label).join(' | ');
             }
+            if (activeColorMapGapGroup !== null && colorMapGapGroups[activeColorMapGapGroup]) {
+                const selected = colorMapGapGroups[activeColorMapGapGroup];
+                const isGroupCell = [selected.yellow, selected.green, selected.red]
+                    .some(cell => cell.row === ri && cell.col === ci);
+                td.style.opacity = isGroupCell ? '1' : '0.16';
+                if (isGroupCell) td.style.outline = '3px solid #087CFF';
+            }
             tr.appendChild(td);
         });
         tbody.appendChild(tr);
@@ -508,14 +515,14 @@ const COLOR_MAP_GAP_GROUP_COLORS = ['#FFFF00', '#00FF00', '#FF0000'];
 function getColorMapRowTraversalGap(from, to, direction) {
     const rowCount = tableData.length;
     if (!rowCount) return null;
-    if (direction === 'right') {
+    if (direction === 'forward') {
         if (to.col < from.col) return null;
         if (to.col === from.col) return to.row > from.row ? to.row - from.row : null;
         return (rowCount - from.row - 1) + (to.col - from.col - 1) * rowCount + (to.row + 1);
     }
     if (to.col > from.col) return null;
     if (to.col === from.col) return to.row < from.row ? from.row - to.row : null;
-    return from.row + (from.col - to.col - 1) * rowCount + (rowCount - to.row);
+    return from.row + (from.col - to.col - 1) * rowCount + (to.row + 1);
 }
 
 function getColorMapGapCells() {
@@ -537,17 +544,19 @@ function findColorMapGapGroups(direction) {
     const groups = [];
     const cells = getColorMapGapCells();
     if (!cells) return groups;
-    const yellowCells = cells[0].slice().sort((a, b) =>
-        direction === 'left' ? a.col - b.col || a.row - b.row : b.col - a.col || b.row - a.row
+    const maxColumn = direction === 'backward' ? Math.min(headers.length - 1, 68) : headers.length - 1;
+    const inRange = cell => cell.col <= maxColumn;
+    const yellowCells = cells[0].filter(inRange).slice().sort((a, b) =>
+        direction === 'forward' ? a.col - b.col || a.row - b.row : b.col - a.col || b.row - a.row
     );
     yellowCells.forEach(yellow => {
-        const greens = cells[1].filter(green => {
+        const greens = cells[1].filter(green => inRange(green) && (() => {
             const gap = getColorMapRowTraversalGap(yellow, green, direction);
             return gap !== null && gap > 0;
-        });
+        })());
         greens.forEach(green => {
             const gap = getColorMapRowTraversalGap(yellow, green, direction);
-            cells[2].forEach(red => {
+            cells[2].filter(inRange).forEach(red => {
                 const redGap = getColorMapRowTraversalGap(green, red, direction);
                 if (redGap === gap && redGap > 0) {
                     groups.push({ yellow, green, red, gap, direction });
@@ -564,8 +573,8 @@ function setupColorMapGapSearch() {
     if (!leftButton || !rightButton || leftButton.dataset.ready === 'true') return;
     leftButton.dataset.ready = 'true';
     rightButton.dataset.ready = 'true';
-    leftButton.addEventListener('click', () => runColorMapGapSearch('left'));
-    rightButton.addEventListener('click', () => runColorMapGapSearch('right'));
+    leftButton.addEventListener('click', () => runColorMapGapSearch('forward'));
+    rightButton.addEventListener('click', () => runColorMapGapSearch('backward'));
 }
 
 function runColorMapGapSearch(direction) {
@@ -826,6 +835,10 @@ function performColorMapNumberSearch() {
         return;
     }
 
+    colorMapGapGroups = [];
+    activeColorMapGapGroup = null;
+    colorMapGapDirection = null;
+    renderColorMapGapGroupList();
     colorMapNumberSearch = {
         entries: parsed.numbers.map((number, index) => {
             const result = getColorMapExactMatches(number);
