@@ -522,17 +522,24 @@ function getColorMapExactMatches(referenceNumber) {
         return { matches: [], colorDescription: descriptions.join(' · '), hasColorData: false };
     }
 
-    // In back-zero mode, use the confirmed number groups for this search.
-    // Other searches and all front-zero searches keep the existing exact-color logic.
-    const backZeroGroup = colorDrivingZeroMode === 'back'
-        ? BACK_ZERO_COLOR_MAP_SEARCH_GROUPS[searchNumber]
-        : null;
-    if (backZeroGroup) {
-        return {
-            matches: [...backZeroGroup],
-            colorDescription: descriptions.join(' · '),
-            hasColorData: true
-        };
+    // In back-zero mode, any permutation of a configured search key
+    // must resolve to the same related-number group. If multiple configured
+    // keys share the same digits (for example 019 and 109), combine their
+    // related results so no matching permutation is missed.
+    if (colorDrivingZeroMode === 'back') {
+        const permutationKey = value => String(value).padStart(3, '0').split('').sort().join('');
+        const searchKey = permutationKey(searchNumber);
+        const relatedNumbers = [];
+        Object.entries(BACK_ZERO_COLOR_MAP_SEARCH_GROUPS).forEach(([key, group]) => {
+            if (permutationKey(key) === searchKey) relatedNumbers.push(...group);
+        });
+        if (relatedNumbers.length) {
+            return {
+                matches: [...new Set(relatedNumbers)],
+                colorDescription: descriptions.join(' · '),
+                hasColorData: true
+            };
+        }
     }
 
     const matches = [];
