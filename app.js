@@ -479,7 +479,7 @@ function renderColorMapTable() {
                 const selected = colorMapGapGroups[activeColorMapGapGroup];
                 const groupPoints = selected.points || [selected.yellow, selected.green, selected.red, selected.blue];
                 const isGroupCell = groupPoints.some(cell => cell.row === ri && cell.col === ci);
-                td.style.opacity = isGroupCell ? '1' : '0';
+                td.style.opacity = isGroupCell ? '1' : '0.32';
                 if (isGroupCell) td.style.outline = '3px solid #087CFF';
             }
             tr.appendChild(td);
