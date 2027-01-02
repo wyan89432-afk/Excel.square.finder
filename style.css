@@ -820,3 +820,7 @@ td.highlight-red {
 .color-map-gap-group { padding:7px 11px; border:1px solid #1688ff; border-radius:5px; background:#102b4c; color:#fff; cursor:pointer; }
 .color-map-gap-group.is-active { background:#087CFF; border-color:#80bdff; color:#fff; font-weight:800; }
 .color-map-gap-lines { position:absolute; left:0; top:0; pointer-events:none; z-index:18; overflow:visible; }
+
+/* Directional same-gap controls sit below the Addition search controls. */
+.addition-gap-controls { margin-top: 10px; padding-top: 9px; border-top: 1px solid #52627a; }
+.addition-gap-controls > button.is-active { background: #087CFF; border-color: #80bdff; }
