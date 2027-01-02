@@ -471,8 +471,8 @@ function renderColorMapTable() {
             }
             if (activeColorMapGapGroup !== null && colorMapGapGroups[activeColorMapGapGroup]) {
                 const selected = colorMapGapGroups[activeColorMapGapGroup];
-                const isGroupCell = [selected.yellow, selected.green, selected.red, selected.blue]
-                    .some(cell => cell.row === ri && cell.col === ci);
+                const groupPoints = selected.points || [selected.yellow, selected.green, selected.red, selected.blue];
+                const isGroupCell = groupPoints.some(cell => cell.row === ri && cell.col === ci);
                 td.style.opacity = isGroupCell ? '1' : '0.16';
                 if (isGroupCell) td.style.outline = '3px solid #087CFF';
             }
@@ -557,14 +557,12 @@ function getColorMapCellAfterGap(from, gap, direction, leftBoundary, rightBounda
 }
 
 function findColorMapGapGroups(direction) {
-    const groups = [];
     const cells = getColorMapGapCells();
-    if (!cells) return groups;
+    if (!cells) return [];
 
-    // Header 69 is the left boundary; the last table column is the Latest edge.
     const column69Index = headers.findIndex(header => String(header).trim() === '69');
     const latestColumnIndex = headers.length - 1;
-    if (column69Index < 0 || latestColumnIndex < 0) return groups;
+    if (column69Index < 0 || latestColumnIndex < 0) return [];
 
     const leftBoundary = Math.min(column69Index, latestColumnIndex);
     const rightBoundary = Math.max(column69Index, latestColumnIndex);
@@ -572,9 +570,10 @@ function findColorMapGapGroups(direction) {
     const sortInScanDirection = (a, b) => direction === 'forward'
         ? a.col - b.col || a.row - b.row
         : b.col - a.col || a.row - b.row;
+    const cellKey = cell => cell.row + ':' + cell.col;
 
+    const segments = [];
     const yellowCells = cells[0].filter(inRange).slice().sort(sortInScanDirection);
-    const seenGroups = new Set();
     yellowCells.forEach(yellow => {
         const greens = cells[1].filter(green => {
             if (!inRange(green)) return false;
@@ -584,30 +583,77 @@ function findColorMapGapGroups(direction) {
 
         greens.forEach(green => {
             const gap = getColorMapRowTraversalGap(yellow, green, direction);
-            const reds = cells[2].filter(red => {
+            cells[2].filter(red => {
                 if (!inRange(red)) return false;
                 const redGap = getColorMapRowTraversalGap(green, red, direction);
                 return redGap === gap && redGap > 0;
-            }).sort(sortInScanDirection);
-
-            reds.forEach(red => {
-                // The fourth point is the cell exactly one more Same Gap
-                // beyond Red in the active scan direction. Its own color is irrelevant.
+            }).sort(sortInScanDirection).forEach(red => {
                 const blue = getColorMapCellAfterGap(red, gap, direction, leftBoundary, rightBoundary);
-                if (!blue) return;
-                // One report entry represents one complete four-cell group.
-                // Prevent repeated traversal paths from reporting the same group twice.
-                const groupKey = [
-                    yellow.row, yellow.col, green.row, green.col,
-                    red.row, red.col, blue.row, blue.col, gap, direction
-                ].join(':');
-                if (seenGroups.has(groupKey)) return;
-                seenGroups.add(groupKey);
-                groups.push({ yellow, green, red, blue, gap, direction });
+                if (blue) segments.push({ yellow, green, red, blue, gap, direction });
             });
         });
     });
-    return groups;
+
+    // A Blue endpoint that is also the next Yellow start belongs to the
+    // same continuous chain, not to a separate report group.
+    const nextByStart = new Map();
+    segments.forEach(segment => {
+        const key = cellKey(segment.yellow);
+        if (!nextByStart.has(key)) nextByStart.set(key, []);
+        nextByStart.get(key).push(segment);
+    });
+    const blueStarts = new Set(segments.map(segment => cellKey(segment.blue)));
+    const groupResults = [];
+    const visited = new Set();
+
+    const extendChain = (segment, points, path) => {
+        const segmentKey = [cellKey(segment.yellow), cellKey(segment.green),
+            cellKey(segment.red), cellKey(segment.blue), segment.gap].join('|');
+        if (path.has(segmentKey)) return;
+        const nextPath = new Set(path);
+        nextPath.add(segmentKey);
+        const nextPoints = points.concat([segment.green, segment.red, segment.blue]);
+        const nextSegments = (nextByStart.get(cellKey(segment.blue)) || [])
+            .filter(next => next.gap === segment.gap);
+
+        if (!nextSegments.length) {
+            const signature = nextPoints.map(cellKey).join('>');
+            if (!visited.has(signature)) {
+                visited.add(signature);
+                groupResults.push({
+                    yellow: nextPoints[0],
+                    green: nextPoints[1],
+                    red: nextPoints[2],
+                    blue: nextPoints[3],
+                    points: nextPoints,
+                    gap: segment.gap,
+                    direction
+                });
+            }
+            return;
+        }
+        nextSegments.forEach(next => extendChain(next, nextPoints, nextPath));
+    };
+
+    segments.forEach(segment => {
+        if (blueStarts.has(cellKey(segment.yellow))) return;
+        extendChain(segment, [segment.yellow], new Set());
+    });
+
+    // Defensive fallback for any isolated segment not reached from a chain start.
+    segments.forEach(segment => {
+        const signature = [cellKey(segment.yellow), cellKey(segment.green),
+            cellKey(segment.red), cellKey(segment.blue)].join('>');
+        if (!groupResults.some(group => group.points.map(cellKey).join('>').startsWith(signature))) {
+            groupResults.push({
+                yellow: segment.yellow, green: segment.green, red: segment.red,
+                blue: segment.blue,
+                points: [segment.yellow, segment.green, segment.red, segment.blue],
+                gap: segment.gap, direction
+            });
+        }
+    });
+    return groupResults;
 }
 
 function setupColorMapGapSearch() {
@@ -694,9 +740,11 @@ function drawColorMapGapConnections(wrapper, table) {
         };
     };
     groups.forEach(group => {
-        const a = point(group.yellow), b = point(group.green), c = point(group.red), d = point(group.blue);
-        if (!a || !b || !c || !d) return;
-        [ [a,b], [b,c], [c,d] ].forEach(([start,end]) => {
+        const groupPoints = group.points || [group.yellow, group.green, group.red, group.blue];
+        const coordinates = groupPoints.map(point);
+        if (coordinates.some(item => !item)) return;
+        coordinates.slice(1).forEach((end, index) => {
+            const start = coordinates[index];
             const line = document.createElementNS(svgNS, 'line');
             line.setAttribute('x1', String(start.x));
             line.setAttribute('y1', String(start.y));
