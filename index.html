@@ -109,6 +109,12 @@
                 </div>
                 <div class="addition-search-legend"><span>🟡 ပထမ Number</span><span>💚 ဒုတိယ Number</span><span>❤️ တတိယ Number</span></div>
                 <p id="additionSearchStatus" class="addition-search-status" aria-live="polite">Number ၁ ခုမှ ၃ ခုအထိ Paste လုပ်ပြီး အောက်က ခလုတ်တစ်ခုကို နှိပ်ပါ။</p>
+                <div class="color-map-gap-controls addition-gap-controls" aria-label="Addition search direction for Color Map same-gap">
+                    <button type="button" id="colorMapGapSearchLeft">ဘယ်ဇောင်း</button>
+                    <button type="button" id="colorMapGapSearchRight">ညာဇောင်း</button>
+                    <p id="colorMapGapStatus" aria-live="polite"></p>
+                    <div id="colorMapGapGroups" class="color-map-gap-groups"></div>
+                </div>
             </div>
             <div class="table-controls">
                 <div class="zoom-controls">
@@ -158,12 +164,6 @@
               <span><i class="pair-color-swatch pair-color-red"></i> 3rd Pair</span>
             </div>
             <p id="colorMapNumberSearchStatus" class="color-map-number-search-status" aria-live="polite"></p>
-          </div>
-          <div class="color-map-gap-controls" aria-label="Color Map same-gap search">
-            <button type="button" id="colorMapGapSearchLeft">ပထမ Column → နောက်ဆုံး Column</button>
-            <button type="button" id="colorMapGapSearchRight">နောက်ဆုံး Column → ပထမ 69 Columns</button>
-            <p id="colorMapGapStatus" aria-live="polite"></p>
-            <div id="colorMapGapGroups" class="color-map-gap-groups"></div>
           </div>
           <button type="button" id="colorMapZeroModeToggle" class="color-map-zero-mode-toggle" aria-pressed="false">နောက် 0: OFF</button>
           <button type="button" id="colorSummaryToggle" class="color-summary-toggle" hidden>Summary ကို ပြရန်</button>
