@@ -522,7 +522,9 @@ function getColorMapRowTraversalGap(from, to, direction) {
     }
     if (to.col > from.col) return null;
     if (to.col === from.col) return to.row < from.row ? from.row - to.row : null;
-    return from.row + (from.col - to.col - 1) * rowCount + (to.row + 1);
+    // Reverse of the forward traversal: after reaching the left edge
+    // of the current column, enter each earlier column from its bottom row.
+    return from.row + (from.col - to.col - 1) * rowCount + (rowCount - to.row);
 }
 
 function getColorMapGapCells() {
