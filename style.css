@@ -812,15 +812,40 @@ td.highlight-red {
 }
 
 
-/* Color Map only: equal row-traversal gap search controls and blue connectors. */
-.color-map-gap-controls { display:flex; flex-wrap:wrap; gap:8px; margin:10px 0 12px; }
-.color-map-gap-controls > button { min-height:40px; padding:8px 12px; border:1px solid #1688ff; border-radius:6px; background:#123b69; color:#fff; font-weight:700; cursor:pointer; }
-#colorMapGapStatus { flex-basis:100%; color:#d5e2f2; font-size:13px; }
-.color-map-gap-groups { display:flex; flex-wrap:wrap; gap:7px; flex-basis:100%; }
-.color-map-gap-group { padding:7px 11px; border:1px solid #1688ff; border-radius:5px; background:#102b4c; color:#fff; cursor:pointer; }
-.color-map-gap-group.is-active { background:#087CFF; border-color:#80bdff; color:#fff; font-weight:800; }
-.color-map-gap-lines { position:absolute; left:0; top:0; pointer-events:none; z-index:18; overflow:visible; }
-
-/* Directional same-gap controls sit below the Addition search controls. */
-.addition-gap-controls { margin-top: 10px; padding-top: 9px; border-top: 1px solid #52627a; }
-.addition-gap-controls > button.is-active { background: #087CFF; border-color: #80bdff; }
+/* Color Map only: keep the left/right same-gap controls visible and separate from Addition. */
+#colorMapSection .color-map-gap-controls {
+    display: flex !important;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin: 10px 0 12px;
+    padding: 10px;
+    border: 1px solid #52627a;
+    border-radius: 8px;
+    visibility: visible !important;
+    opacity: 1 !important;
+}
+#colorMapSection .color-map-gap-controls > button {
+    display: inline-flex !important;
+    align-items: center;
+    justify-content: center;
+    min-height: 42px;
+    padding: 8px 14px;
+    border: 1px solid #1688ff;
+    border-radius: 6px;
+    background: #123b69;
+    color: #fff;
+    font-weight: 700;
+    cursor: pointer;
+    visibility: visible !important;
+    opacity: 1 !important;
+}
+#colorMapSection .color-map-gap-controls > button.is-active {
+    background: #087CFF;
+    border-color: #80bdff;
+}
+#colorMapGapStatus { flex-basis: 100%; color: #d5e2f2; font-size: 13px; }
+.color-map-gap-groups { display: flex; flex-wrap: wrap; gap: 7px; flex-basis: 100%; }
+.color-map-gap-group { padding: 7px 11px; border: 1px solid #1688ff; border-radius: 5px; background: #102b4c; color: #fff; cursor: pointer; }
+.color-map-gap-group.is-active { background: #087CFF; border-color: #80bdff; color: #fff; font-weight: 800; }
+.color-map-gap-lines { position: absolute; left: 0; top: 0; pointer-events: none; z-index: 18; overflow: visible; }
