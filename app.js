@@ -544,16 +544,39 @@ function findColorMapGapGroups(direction) {
     const groups = [];
     const cells = getColorMapGapCells();
     if (!cells) return groups;
-    const maxColumn = direction === 'backward' ? Math.min(headers.length - 1, 68) : headers.length - 1;
-    const inRange = cell => cell.col <= maxColumn;
+
+    // Backward search starts at the newest (rightmost) column and checks
+    // Yellow start cells down to the fixed 69th column, inclusive.
+    // Column 69 is a boundary, not a request to scan only columns 1–69.
+    const firstAllowedColumn = direction === 'backward'
+        ? Math.max(0, headers.length - 1)
+        : 0;
+    const lastAllowedColumn = direction === 'backward'
+        ? Math.min(headers.length - 1, 68)
+        : headers.length - 1;
+    const inRange = cell => direction === 'backward'
+        ? cell.col >= lastAllowedColumn && cell.col <= firstAllowedColumn
+        : cell.col >= firstAllowedColumn && cell.col <= lastAllowedColumn;
+
+    // Process each Yellow start point from the latest column backwards.
+    // For each Yellow, exhaust every earlier Green match and its Red checks
+    // before moving to the next Yellow cell.
     const yellowCells = cells[0].filter(inRange).slice().sort((a, b) =>
-        direction === 'forward' ? a.col - b.col || a.row - b.row : b.col - a.col || b.row - a.row
+        direction === 'forward'
+            ? a.col - b.col || a.row - b.row
+            : b.col - a.col || a.row - b.row
     );
+
     yellowCells.forEach(yellow => {
         const greens = cells[1].filter(green => inRange(green) && (() => {
             const gap = getColorMapRowTraversalGap(yellow, green, direction);
             return gap !== null && gap > 0;
-        })());
+        })()).sort((a, b) =>
+            direction === 'forward'
+                ? a.col - b.col || a.row - b.row
+                : b.col - a.col || a.row - b.row
+        );
+
         greens.forEach(green => {
             const gap = getColorMapRowTraversalGap(yellow, green, direction);
             cells[2].filter(inRange).forEach(red => {
