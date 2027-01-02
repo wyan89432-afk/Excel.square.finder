@@ -229,7 +229,9 @@ function setupAdditionSearch() {
         additionMixEnabled = !additionMixEnabled;
         mixToggle.setAttribute('aria-pressed', String(additionMixEnabled));
         mixToggle.classList.toggle('is-active', additionMixEnabled);
+        clearColorMapGapSearch();
         renderAdditionTable();
+        renderColorMapTable();
         setAdditionSearchStatus(additionSearch.mode
             ? (additionMixEnabled ? 'ရောရာ ဖွင့်ထားသည်။ မူလကိုက်ညီမှုများနှင့် ပေါင်းလဒ်တူညီသော Cell များကိုပါ ဖော်ပြထားသည်။' : 'ရောရာ ပိတ်ထားသည်။ မူလကိုက်ညီမှုများကိုသာ ဖော်ပြထားသည်။')
             : (additionMixEnabled ? 'ရောရာ ဖွင့်ထားသည်။ Search ခလုတ်တစ်ခုကို ရွေးပါ။' : 'ရောရာ ပိတ်ထားသည်။'));
@@ -242,7 +244,9 @@ function setupAdditionSearch() {
                 return;
             }
             additionSearch = { mode: button.dataset.additionMode, numbers: tokens.map((number, index) => ({ number, parts: getAdditionParts(number), color: ADDITION_SEARCH_COLORS[index] })) };
+            clearColorMapGapSearch();
             renderAdditionTable();
+            renderColorMapTable();
             const names = { frontBack: 'ရှေ့ + နောက်', frontGap: 'ရှေ့ + ဂွ', backGap: 'နောက် + ဂွ', all: 'ရှေ့ + နောက် + ဂွ' };
             setAdditionSearchStatus(names[additionSearch.mode] + ' ဖြင့် ' + tokens.length + ' ခုကို သီးခြားရှာထားသည်။ အရောင်များ: အဝါ၊ အစိမ်း၊ အနီ။');
         });
@@ -253,7 +257,9 @@ function setupAdditionSearch() {
         mixToggle.setAttribute('aria-pressed', 'false');
         mixToggle.classList.remove('is-active');
         input.value = '';
+        clearColorMapGapSearch();
         renderAdditionTable();
+        renderColorMapTable();
         setAdditionSearchStatus('ရှာဖွေမှုနှင့် ရောရာကို ရှင်းလင်းပြီးပါပြီ။');
     });
 }
@@ -440,6 +446,18 @@ function renderColorMapTable() {
                 }
             });
 
+            const additionGapSets = getAdditionGapMatchSets();
+            if (additionGapSets) {
+                additionGapSets.forEach((matchSet, index) => {
+                    if (matchSet.has(normalizedValue)) {
+                        highlights.push({
+                            color: COLOR_MAP_GAP_GROUP_COLORS[index],
+                            label: 'Addition ' + ['Yellow', 'Green', 'Red'][index]
+                        });
+                    }
+                });
+            }
+
             if (highlights.length === 1) {
                 td.style.setProperty('background-color', highlights[0].color, 'important');
                 td.style.setProperty('background-image', 'none', 'important');
@@ -527,14 +545,35 @@ function getColorMapRowTraversalGap(from, to, direction) {
     return from.row + (from.col - to.col - 1) * rowCount + (rowCount - to.row);
 }
 
+function getAdditionGapMatchSets() {
+    if (!additionSearch.mode || !Array.isArray(additionSearch.numbers) || additionSearch.numbers.length !== 3) return null;
+    if (additionMixEnabled && additionSearch.mode === 'all') return null;
+    const keys = additionSearch.mode === 'frontBack' ? ['front', 'back'] :
+        additionSearch.mode === 'frontGap' ? ['front', 'gap'] :
+        additionSearch.mode === 'backGap' ? ['back', 'gap'] : ['front', 'back', 'gap'];
+    return additionSearch.numbers.map(target => {
+        const targetSum = keys.reduce((sum, key) => sum + Number(target.parts[key]), 0) % 10;
+        const matches = new Set();
+        for (let number = 0; number <= 999; number++) {
+            const normalized = String(number).padStart(3, '0');
+            const parts = getAdditionParts(normalized);
+            const exactMatch = keys.every(key => parts[key] === target.parts[key]);
+            const mixedMatch = additionMixEnabled &&
+                keys.reduce((sum, key) => sum + Number(parts[key]), 0) % 10 === targetSum;
+            if (exactMatch || mixedMatch) matches.add(normalized);
+        }
+        return matches;
+    });
+}
+
 function getColorMapGapCells() {
-    const entries = colorMapNumberSearch.entries || [];
-    if (entries.length < 3) return null;
+    const matchSets = getAdditionGapMatchSets();
+    if (!matchSets) return null;
     const cells = [[], [], []];
     tableData.forEach((row, ri) => row.forEach((value, ci) => {
         const normalized = String(value ?? '').trim().padStart(3, '0');
-        entries.slice(0, 3).forEach((entry, index) => {
-            if (entry.matchSet && entry.matchSet.has(normalized)) {
+        matchSets.forEach((matchSet, index) => {
+            if (matchSet.has(normalized)) {
                 cells[index].push({ row: ri, col: ci, number: normalized });
             }
         });
@@ -607,8 +646,16 @@ function setupColorMapGapSearch() {
 }
 
 function runColorMapGapSearch(direction) {
-    if ((colorMapNumberSearch.entries || []).length < 3) {
-        setColorMapGapStatus('Yellow, Green, Red အတွက် Number ၃ ခုကို အရင် Search လုပ်ပါ။');
+    if (!additionSearch.mode || !Array.isArray(additionSearch.numbers) || additionSearch.numbers.length !== 3) {
+        clearColorMapGapSearch();
+        renderColorMapTable();
+        setColorMapGapStatus('ပေါင်းခြင်း Search မှာ Number ၃ ခု ရွေးပြီးမှ ဘယ်/ညာ ရှာပါ။');
+        return;
+    }
+    if (additionMixEnabled && additionSearch.mode === 'all') {
+        clearColorMapGapSearch();
+        renderColorMapTable();
+        setColorMapGapStatus('ရောရာ ON ဖြစ်နေချိန် ရှေ့+နောက်+ဂွ ပေါင်းခြင်းဖြင့် ဘယ်/ညာ ရှာမရပါ။ ပထမ ၃ မျိုးထဲမှ ရွေးပါ။');
         return;
     }
     colorMapGapDirection = direction;
