@@ -473,7 +473,7 @@ function renderColorMapTable() {
                 const selected = colorMapGapGroups[activeColorMapGapGroup];
                 const groupPoints = selected.points || [selected.yellow, selected.green, selected.red, selected.blue];
                 const isGroupCell = groupPoints.some(cell => cell.row === ri && cell.col === ci);
-                td.style.opacity = isGroupCell ? '1' : '0.16';
+                td.style.opacity = isGroupCell ? '1' : '0';
                 if (isGroupCell) td.style.outline = '3px solid #087CFF';
             }
             tr.appendChild(td);
@@ -557,99 +557,41 @@ function getColorMapCellAfterGap(from, gap, direction, leftBoundary, rightBounda
 }
 
 function findColorMapGapGroups(direction) {
-    const windows = [];
+    const groups = [];
     const cells = getColorMapGapCells();
-    if (!cells) return windows;
+    if (!cells) return groups;
 
-    // Header 69 is the left boundary; the last table column is the Latest edge.
+    // Scan between the fixed 69-column boundary and the current Latest column.
     const column69Index = headers.findIndex(header => String(header).trim() === '69');
     const latestColumnIndex = headers.length - 1;
-    if (column69Index < 0 || latestColumnIndex < 0) return windows;
+    if (column69Index < 0 || latestColumnIndex < 0) return groups;
 
     const leftBoundary = Math.min(column69Index, latestColumnIndex);
     const rightBoundary = Math.max(column69Index, latestColumnIndex);
     const inRange = cell => cell.col >= leftBoundary && cell.col <= rightBoundary;
-    const sortInScanDirection = (a, b) => direction === 'forward'
+    const scanOrder = (a, b) => direction === 'forward'
         ? a.col - b.col || a.row - b.row
         : b.col - a.col || b.row - a.row;
-    const cellKey = cell => cell.row + ':' + cell.col;
 
-    const yellowCells = cells[0].filter(inRange).slice().sort(sortInScanDirection);
-    const seenWindows = new Set();
-    yellowCells.forEach(yellow => {
-        const greens = cells[1].filter(green => {
-            if (!inRange(green)) return false;
-            const gap = getColorMapRowTraversalGap(yellow, green, direction);
-            return gap !== null && gap > 0;
-        }).sort(sortInScanDirection);
-
-        greens.forEach(green => {
-            const gap = getColorMapRowTraversalGap(yellow, green, direction);
-            const reds = cells[2].filter(red => {
-                if (!inRange(red)) return false;
-                const redGap = getColorMapRowTraversalGap(green, red, direction);
-                return redGap === gap && redGap > 0;
-            }).sort(sortInScanDirection);
-
-            reds.forEach(red => {
-                // Blue is the fourth point one Same Gap beyond Red; its color is irrelevant.
-                const blue = getColorMapCellAfterGap(red, gap, direction, leftBoundary, rightBoundary);
-                if (!blue) return;
-                const key = [cellKey(yellow), cellKey(green), cellKey(red), cellKey(blue), gap].join('|');
-                if (seenWindows.has(key)) return;
-                seenWindows.add(key);
-                windows.push({ yellow, green, red, blue, gap, direction });
+    // Each Yellow is an independent start. Every later Green is tested, and
+    // every Red exactly the same row-traversal distance after that Green is kept.
+    cells[0].filter(inRange).slice().sort(scanOrder).forEach(yellow => {
+        cells[1].filter(green => inRange(green))
+            .map(green => ({ green, gap: getColorMapRowTraversalGap(yellow, green, direction) }))
+            .filter(item => item.gap !== null && item.gap > 0)
+            .sort((a, b) => scanOrder(a.green, b.green))
+            .forEach(({ green, gap }) => {
+                cells[2].filter(red => inRange(red))
+                    .filter(red => getColorMapRowTraversalGap(green, red, direction) === gap)
+                    .sort(scanOrder)
+                    .forEach(red => {
+                        groups.push({
+                            yellow, green, red,
+                            points: [yellow, green, red],
+                            gap, direction
+                        });
+                    });
             });
-        });
-    });
-
-    // Join overlapping four-point windows into one continuous report group.
-    // Example: Y-G-R-B followed by B-G-R-B is one chain, not two groups.
-    const byStart = new Map();
-    const hasPrevious = new Set();
-    windows.forEach(window => {
-        const key = cellKey(window.yellow);
-        if (!byStart.has(key)) byStart.set(key, []);
-        byStart.get(key).push(window);
-        hasPrevious.add(cellKey(window.blue));
-    });
-
-    const used = new Set();
-    const groups = [];
-    const appendChain = first => {
-        const points = [first.yellow, first.green, first.red, first.blue];
-        const segments = [first];
-        used.add(first);
-        let tail = first.blue;
-        while (byStart.has(cellKey(tail))) {
-            const next = byStart.get(cellKey(tail)).find(candidate =>
-                !used.has(candidate) && candidate.gap === first.gap &&
-                candidate.direction === first.direction
-            );
-            if (!next) break;
-            segments.push(next);
-            used.add(next);
-            points.push(next.green, next.red, next.blue);
-            tail = next.blue;
-        }
-        groups.push({
-            yellow: points[0],
-            green: points[1],
-            red: points[2],
-            blue: points[points.length - 1],
-            points,
-            segments,
-            gap: first.gap,
-            direction: first.direction
-        });
-    };
-
-    windows.forEach(window => {
-        if (!used.has(window) && !hasPrevious.has(cellKey(window.yellow))) appendChain(window);
-    });
-    // Keep any valid windows not reached from a chain start (defensive for branches).
-    windows.forEach(window => {
-        if (!used.has(window)) appendChain(window);
     });
     return groups;
 }
@@ -675,8 +617,8 @@ function runColorMapGapSearch(direction) {
     renderColorMapGapGroupList();
     renderColorMapTable();
     setColorMapGapStatus(colorMapGapGroups.length
-        ? colorMapGapGroups.length + ' Groups (Yellow → Green → Red → Blue) တွေ့ရှိသည်။ Group တစ်ခုကိုနှိပ်ပြီး Cell ၄ ခုလုံးကို ကြည့်နိုင်သည်။'
-        : 'တူညီသော Gap ရှိသည့် Yellow → Green → Red → Blue Group မတွေ့ပါ။');
+        ? colorMapGapGroups.length + ' Groups (Yellow → Green → Red) တွေ့ရှိသည်။ Group တစ်ခုကိုနှိပ်ပြီး သက်ဆိုင်ရာ Cell ၃ ခုကိုသာ ကြည့်နိုင်သည်။'
+        : 'တူညီသော Row Gap ရှိသည့် Yellow → Green → Red Group မတွေ့ပါ။');
 }
 
 function clearColorMapGapSearch() {
@@ -700,7 +642,7 @@ function renderColorMapGapGroupList() {
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'color-map-gap-group' + (activeColorMapGapGroup === index ? ' is-active' : '');
-        button.textContent = 'Group ' + (index + 1) + ' · ' + group.gap + ' Gap';
+        button.textContent = 'Group ' + (index + 1) + ' · ' + group.gap + ' Row Gap · ' + group.yellow.number + ' → ' + group.green.number + ' → ' + group.red.number;
         button.setAttribute('aria-pressed', String(activeColorMapGapGroup === index));
         button.addEventListener('click', () => {
             activeColorMapGapGroup = activeColorMapGapGroup === index ? null : index;
