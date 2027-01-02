@@ -545,46 +545,44 @@ function findColorMapGapGroups(direction) {
     const cells = getColorMapGapCells();
     if (!cells) return groups;
 
-    // Backward search starts at the newest (rightmost) column and checks
-    // Yellow start cells down to the fixed 69th column, inclusive.
-    // Column 69 is a boundary, not a request to scan only columns 1–69.
-    const firstAllowedColumn = direction === 'backward'
-        ? Math.max(0, headers.length - 1)
-        : 0;
-    const lastAllowedColumn = direction === 'backward'
-        ? Math.min(headers.length - 1, 68)
-        : headers.length - 1;
-    const inRange = cell => direction === 'backward'
-        ? cell.col >= lastAllowedColumn && cell.col <= firstAllowedColumn
-        : cell.col >= firstAllowedColumn && cell.col <= lastAllowedColumn;
+    // The table headers are not numbered from left to right. The header
+    // labelled "69" is the left boundary; the latest column is the
+    // rightmost array index. The right button scans from latest back to 69.
+    const column69Index = headers.findIndex(header => String(header).trim() === '69');
+    const latestColumnIndex = headers.length - 1;
+    if (column69Index < 0 || latestColumnIndex < 0) return groups;
 
-    // Process each Yellow start point from the latest column backwards.
-    // For each Yellow, exhaust every earlier Green match and its Red checks
-    // before moving to the next Yellow cell.
-    const yellowCells = cells[0].filter(inRange).slice().sort((a, b) =>
-        direction === 'forward'
-            ? a.col - b.col || a.row - b.row
-            : b.col - a.col || a.row - b.row
-    );
+    const leftBoundary = Math.min(column69Index, latestColumnIndex);
+    const rightBoundary = Math.max(column69Index, latestColumnIndex);
+    const inRange = cell =>
+        cell.col >= leftBoundary && cell.col <= rightBoundary;
+
+    const sortInScanDirection = (a, b) => direction === 'forward'
+        ? a.col - b.col || a.row - b.row
+        : b.col - a.col || a.row - b.row;
+
+    // Left button: scan left-to-right.
+    // Right button: scan from the latest (rightmost) column back to header 69.
+    const yellowCells = cells[0].filter(inRange).slice().sort(sortInScanDirection);
 
     yellowCells.forEach(yellow => {
-        const greens = cells[1].filter(green => inRange(green) && (() => {
+        const greens = cells[1].filter(green => {
+            if (!inRange(green)) return false;
             const gap = getColorMapRowTraversalGap(yellow, green, direction);
             return gap !== null && gap > 0;
-        })()).sort((a, b) =>
-            direction === 'forward'
-                ? a.col - b.col || a.row - b.row
-                : b.col - a.col || a.row - b.row
-        );
+        }).sort(sortInScanDirection);
 
         greens.forEach(green => {
             const gap = getColorMapRowTraversalGap(yellow, green, direction);
-            cells[2].filter(inRange).forEach(red => {
+            const reds = cells[2].filter(red => {
+                if (!inRange(red)) return false;
                 const redGap = getColorMapRowTraversalGap(green, red, direction);
-                if (redGap === gap && redGap > 0) {
-                    groups.push({ yellow, green, red, gap, direction });
-                }
-            });
+                return redGap === gap && redGap > 0;
+            }).sort(sortInScanDirection);
+
+            reds.forEach(red => groups.push({
+                yellow, green, red, gap, direction
+            }));
         });
     });
     return groups;
