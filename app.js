@@ -471,7 +471,7 @@ function renderColorMapTable() {
             }
             if (activeColorMapGapGroup !== null && colorMapGapGroups[activeColorMapGapGroup]) {
                 const selected = colorMapGapGroups[activeColorMapGapGroup];
-                const isGroupCell = [selected.yellow, selected.green, selected.red]
+                const isGroupCell = [selected.yellow, selected.green, selected.red, selected.blue]
                     .some(cell => cell.row === ri && cell.col === ci);
                 td.style.opacity = isGroupCell ? '1' : '0.16';
                 if (isGroupCell) td.style.outline = '3px solid #087CFF';
@@ -574,6 +574,7 @@ function findColorMapGapGroups(direction) {
         : b.col - a.col || a.row - b.row;
 
     const yellowCells = cells[0].filter(inRange).slice().sort(sortInScanDirection);
+    const seenGroups = new Set();
     yellowCells.forEach(yellow => {
         const greens = cells[1].filter(green => {
             if (!inRange(green)) return false;
@@ -593,7 +594,16 @@ function findColorMapGapGroups(direction) {
                 // The fourth point is the cell exactly one more Same Gap
                 // beyond Red in the active scan direction. Its own color is irrelevant.
                 const blue = getColorMapCellAfterGap(red, gap, direction, leftBoundary, rightBoundary);
-                if (blue) groups.push({ yellow, green, red, blue, gap, direction });
+                if (!blue) return;
+                // One report entry represents one complete four-cell group.
+                // Prevent repeated traversal paths from reporting the same group twice.
+                const groupKey = [
+                    yellow.row, yellow.col, green.row, green.col,
+                    red.row, red.col, blue.row, blue.col, gap, direction
+                ].join(':');
+                if (seenGroups.has(groupKey)) return;
+                seenGroups.add(groupKey);
+                groups.push({ yellow, green, red, blue, gap, direction });
             });
         });
     });
@@ -621,8 +631,8 @@ function runColorMapGapSearch(direction) {
     renderColorMapGapGroupList();
     renderColorMapTable();
     setColorMapGapStatus(colorMapGapGroups.length
-        ? colorMapGapGroups.length + ' Groups တွေ့ရှိသည်။ Group တစ်ခုကိုနှိပ်ပြီး သီးသန့်ကြည့်နိုင်သည်။'
-        : 'တူညီသော Gap ရှိသည့် Yellow → Green → Red Group မတွေ့ပါ။');
+        ? colorMapGapGroups.length + ' Groups (Yellow → Green → Red → Blue) တွေ့ရှိသည်။ Group တစ်ခုကိုနှိပ်ပြီး Cell ၄ ခုလုံးကို ကြည့်နိုင်သည်။'
+        : 'တူညီသော Gap ရှိသည့် Yellow → Green → Red → Blue Group မတွေ့ပါ။');
 }
 
 function clearColorMapGapSearch() {
