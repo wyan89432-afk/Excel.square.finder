@@ -492,7 +492,22 @@ function renderColorMapTable() {
     wrapper.replaceChildren(...infoBlocks, table);
 }
 
+// Back-zero Color Map search groups. These groups are intentionally used
+// only by the Color Map number-search bar while နောက် 0 is ON.
+const BACK_ZERO_COLOR_MAP_SEARCH_GROUPS = {
+    '019': ['019'],
+    '109': ['109'],
+    '209': ['209', '189'],
+    '309': ['309', '289', '178'],
+    '409': ['409', '589', '478', '367', '256', '145'],
+    '509': ['509', '489', '378', '267', '156'],
+    '609': ['609', '589', '478', '367', '258', '145'],
+    '709': ['709', '689', '578', '467', '356', '245', '134'],
+    '809': ['809', '789', '678', '567', '456', '345', '234', '123']
+};
+
 function getColorMapExactMatches(referenceNumber) {
+    const searchNumber = String(referenceNumber).padStart(3, '0');
     const target = getColorDrivingPattern(Number(referenceNumber));
     const shapeOrders = COLOR_DRIVING_ORDERS;
     const shapeLabels = { diamond: 'Diamond', star: 'Star', vertical: 'Stick' };
@@ -505,6 +520,19 @@ function getColorMapExactMatches(referenceNumber) {
     const hasColorData = Object.keys(target).some(shape => target[shape] !== 0);
     if (!hasColorData) {
         return { matches: [], colorDescription: descriptions.join(' · '), hasColorData: false };
+    }
+
+    // In back-zero mode, use the confirmed number groups for this search.
+    // Other searches and all front-zero searches keep the existing exact-color logic.
+    const backZeroGroup = colorDrivingZeroMode === 'back'
+        ? BACK_ZERO_COLOR_MAP_SEARCH_GROUPS[searchNumber]
+        : null;
+    if (backZeroGroup) {
+        return {
+            matches: [...backZeroGroup],
+            colorDescription: descriptions.join(' · '),
+            hasColorData: true
+        };
     }
 
     const matches = [];
