@@ -446,18 +446,6 @@ function renderColorMapTable() {
                 }
             });
 
-            const additionGapSets = getAdditionGapMatchSets();
-            if (additionGapSets) {
-                additionGapSets.forEach((matchSet, index) => {
-                    if (matchSet.has(normalizedValue)) {
-                        highlights.push({
-                            color: COLOR_MAP_GAP_GROUP_COLORS[index],
-                            label: 'Addition ' + ['Yellow', 'Green', 'Red'][index]
-                        });
-                    }
-                });
-            }
-
             if (highlights.length === 1) {
                 td.style.setProperty('background-color', highlights[0].color, 'important');
                 td.style.setProperty('background-image', 'none', 'important');
