@@ -597,6 +597,7 @@ function clearColorMapGapSearch() {
     activeColorMapGapGroup = null;
     colorMapGapDirection = null;
     renderColorMapGapGroupList();
+    setColorMapGapStatus('');
 }
 
 function setColorMapGapStatus(message) {
@@ -789,6 +790,7 @@ function setupColorMapZeroModeToggle() {
         activeColorMapGapGroup = null;
         colorMapGapDirection = null;
         renderColorMapGapGroupList();
+        setColorMapGapStatus('နောက် 0 Mode ပြောင်းသွားသောကြောင့် Gap ရှာဖွေမှုကို ပြန်လုပ်ပါ။');
         updateLabel();
 
         if (activeColorSearch) {
@@ -839,6 +841,7 @@ function performColorMapNumberSearch() {
     activeColorMapGapGroup = null;
     colorMapGapDirection = null;
     renderColorMapGapGroupList();
+    setColorMapGapStatus('');
     colorMapNumberSearch = {
         entries: parsed.numbers.map((number, index) => {
             const result = getColorMapExactMatches(number);
