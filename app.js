@@ -557,23 +557,25 @@ function getColorMapCellAfterGap(from, gap, direction, leftBoundary, rightBounda
 }
 
 function findColorMapGapGroups(direction) {
+    const windows = [];
     const cells = getColorMapGapCells();
-    if (!cells) return [];
+    if (!cells) return windows;
 
+    // Header 69 is the left boundary; the last table column is the Latest edge.
     const column69Index = headers.findIndex(header => String(header).trim() === '69');
     const latestColumnIndex = headers.length - 1;
-    if (column69Index < 0 || latestColumnIndex < 0) return [];
+    if (column69Index < 0 || latestColumnIndex < 0) return windows;
 
     const leftBoundary = Math.min(column69Index, latestColumnIndex);
     const rightBoundary = Math.max(column69Index, latestColumnIndex);
     const inRange = cell => cell.col >= leftBoundary && cell.col <= rightBoundary;
     const sortInScanDirection = (a, b) => direction === 'forward'
         ? a.col - b.col || a.row - b.row
-        : b.col - a.col || a.row - b.row;
+        : b.col - a.col || b.row - a.row;
     const cellKey = cell => cell.row + ':' + cell.col;
 
-    const segments = [];
     const yellowCells = cells[0].filter(inRange).slice().sort(sortInScanDirection);
+    const seenWindows = new Set();
     yellowCells.forEach(yellow => {
         const greens = cells[1].filter(green => {
             if (!inRange(green)) return false;
@@ -583,77 +585,73 @@ function findColorMapGapGroups(direction) {
 
         greens.forEach(green => {
             const gap = getColorMapRowTraversalGap(yellow, green, direction);
-            cells[2].filter(red => {
+            const reds = cells[2].filter(red => {
                 if (!inRange(red)) return false;
                 const redGap = getColorMapRowTraversalGap(green, red, direction);
                 return redGap === gap && redGap > 0;
-            }).sort(sortInScanDirection).forEach(red => {
+            }).sort(sortInScanDirection);
+
+            reds.forEach(red => {
+                // Blue is the fourth point one Same Gap beyond Red; its color is irrelevant.
                 const blue = getColorMapCellAfterGap(red, gap, direction, leftBoundary, rightBoundary);
-                if (blue) segments.push({ yellow, green, red, blue, gap, direction });
+                if (!blue) return;
+                const key = [cellKey(yellow), cellKey(green), cellKey(red), cellKey(blue), gap].join('|');
+                if (seenWindows.has(key)) return;
+                seenWindows.add(key);
+                windows.push({ yellow, green, red, blue, gap, direction });
             });
         });
     });
 
-    // A Blue endpoint that is also the next Yellow start belongs to the
-    // same continuous chain, not to a separate report group.
-    const nextByStart = new Map();
-    segments.forEach(segment => {
-        const key = cellKey(segment.yellow);
-        if (!nextByStart.has(key)) nextByStart.set(key, []);
-        nextByStart.get(key).push(segment);
+    // Join overlapping four-point windows into one continuous report group.
+    // Example: Y-G-R-B followed by B-G-R-B is one chain, not two groups.
+    const byStart = new Map();
+    const hasPrevious = new Set();
+    windows.forEach(window => {
+        const key = cellKey(window.yellow);
+        if (!byStart.has(key)) byStart.set(key, []);
+        byStart.get(key).push(window);
+        hasPrevious.add(cellKey(window.blue));
     });
-    const blueStarts = new Set(segments.map(segment => cellKey(segment.blue)));
-    const groupResults = [];
-    const visited = new Set();
 
-    const extendChain = (segment, points, path) => {
-        const segmentKey = [cellKey(segment.yellow), cellKey(segment.green),
-            cellKey(segment.red), cellKey(segment.blue), segment.gap].join('|');
-        if (path.has(segmentKey)) return;
-        const nextPath = new Set(path);
-        nextPath.add(segmentKey);
-        const nextPoints = points.concat([segment.green, segment.red, segment.blue]);
-        const nextSegments = (nextByStart.get(cellKey(segment.blue)) || [])
-            .filter(next => next.gap === segment.gap);
-
-        if (!nextSegments.length) {
-            const signature = nextPoints.map(cellKey).join('>');
-            if (!visited.has(signature)) {
-                visited.add(signature);
-                groupResults.push({
-                    yellow: nextPoints[0],
-                    green: nextPoints[1],
-                    red: nextPoints[2],
-                    blue: nextPoints[3],
-                    points: nextPoints,
-                    gap: segment.gap,
-                    direction
-                });
-            }
-            return;
+    const used = new Set();
+    const groups = [];
+    const appendChain = first => {
+        const points = [first.yellow, first.green, first.red, first.blue];
+        const segments = [first];
+        used.add(first);
+        let tail = first.blue;
+        while (byStart.has(cellKey(tail))) {
+            const next = byStart.get(cellKey(tail)).find(candidate =>
+                !used.has(candidate) && candidate.gap === first.gap &&
+                candidate.direction === first.direction
+            );
+            if (!next) break;
+            segments.push(next);
+            used.add(next);
+            points.push(next.green, next.red, next.blue);
+            tail = next.blue;
         }
-        nextSegments.forEach(next => extendChain(next, nextPoints, nextPath));
+        groups.push({
+            yellow: points[0],
+            green: points[1],
+            red: points[2],
+            blue: points[points.length - 1],
+            points,
+            segments,
+            gap: first.gap,
+            direction: first.direction
+        });
     };
 
-    segments.forEach(segment => {
-        if (blueStarts.has(cellKey(segment.yellow))) return;
-        extendChain(segment, [segment.yellow], new Set());
+    windows.forEach(window => {
+        if (!used.has(window) && !hasPrevious.has(cellKey(window.yellow))) appendChain(window);
     });
-
-    // Defensive fallback for any isolated segment not reached from a chain start.
-    segments.forEach(segment => {
-        const signature = [cellKey(segment.yellow), cellKey(segment.green),
-            cellKey(segment.red), cellKey(segment.blue)].join('>');
-        if (!groupResults.some(group => group.points.map(cellKey).join('>').startsWith(signature))) {
-            groupResults.push({
-                yellow: segment.yellow, green: segment.green, red: segment.red,
-                blue: segment.blue,
-                points: [segment.yellow, segment.green, segment.red, segment.blue],
-                gap: segment.gap, direction
-            });
-        }
+    // Keep any valid windows not reached from a chain start (defensive for branches).
+    windows.forEach(window => {
+        if (!used.has(window)) appendChain(window);
     });
-    return groupResults;
+    return groups;
 }
 
 function setupColorMapGapSearch() {
